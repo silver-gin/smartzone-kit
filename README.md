@@ -1,97 +1,93 @@
 # smartzone-kit
 
+**English** | [简体中文](README.zh-CN.md)
+
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
-**让你的 AI 编码 Agent 在长会话与多文件任务中保持清醒、省缓存、不乱改配置。**
+**Keep your AI coding agent sharp, cache-friendly, and disciplined across long sessions and multi-file tasks — without overwriting your existing setup.**
 
-纯 Markdown 交付 · 零插件 · 零常驻脚本 · 零搬运第三方 Skill · 先只读体检，经你批准再动文件。
+Pure Markdown · Zero Plugins · Zero Resident Scripts · Zero Vendored Third-Party Skills · Read-Only Audit Before Any Edit.
 
-<details>
-<summary>English TL;DR (Docs are currently in Simplified Chinese)</summary>
-
-`smartzone-kit` is a pure-Markdown **Layer 1 discipline blueprint** for AI coding agents (Antigravity/AGY, Claude Code, Codex, and other Markdown-rule tools). Instead of installing a plugin or overwriting your `CLAUDE.md` / `AGENTS.md`, your own agent reads [`ADOPT.md`](ADOPT.md), performs a **read-only audit** of your existing setup, presents a 5-column report plus a minimal ~10-line diff, and waits for your explicit approval before editing anything. Licensed under [MITNC-1.0](LICENSE) (`LicenseRef-MITNC-1.0`, source-available; excludes Anthropic while allowing independent third-party users to use their own chosen tools for non-Anthropic purposes under Section 2(c)).
-
-```bash
-git clone --depth 1 https://github.com/silver-gin/smartzone-kit.git /tmp/smartzone-kit
-```
-
-</details>
+> **Default Client & Testing Status**:
+> - **Default client: Antigravity (AGY)** — currently the **only** client with first-hand empirical testing and a reference calibration profile ([`agy-gemini4-2026-12.md`](calibration/profiles/agy-gemini4-2026-12.md)).
+> - **Other clients (Claude Code, Codex, Cursor, etc.): Not yet tested.** Only concept-level mappings and a 4-probe self-calibration protocol are provided; we never fabricate thresholds or configs for untested tools.
+> - **Language note**: The internal protocol and methodology documents (`ADOPT.md`, `core/`, `calibration/`, `recipes/`) are currently authored in Simplified Chinese. Modern coding agents read them natively and will merge the resulting 8–12 line baseline in your workspace's own language.
 
 ---
 
-## 这是什么？30 秒看懂
+## What Is This? (30-Second Overview)
 
-如果你用 AI 写代码时常遇到这些烦心事：
-- 聊着聊着 AI 开始**忘规则、答偏、响应越来越慢**；
-- 规划用强模型、改代码切轻量档，结果**反而更慢、Token 消耗翻倍**；
-- 明明装了一堆规则，旗舰模型还是**死活不肯派子代理**，把整个主会话塞满大段日志；
-- 让 AI 帮你做盲审或技术调研，它总**顺着你之前的偏好附和**；
-- 想抄别人的“最佳实践”，却怕**覆盖掉自己辛辛苦苦调好的 `CLAUDE.md` / `AGENTS.md` 或外部技能**。
+If your AI coding experience keeps degrading in real projects:
+- The agent **forgets rules, drifts, or slows down** halfway through a long session;
+- You plan on a high-reasoning tier and switch to a cheaper/lower tier for coding, only to get **slower responses and higher token burn**;
+- Flagship models **refuse to delegate reading to subagents**, dumping raw files and logs straight into the main session;
+- Blind code reviews or technical research suffer from **sycophancy** because of platform long-term memory;
+- You want better discipline, but refuse to **overwrite your carefully tuned `AGENTS.md` / `CLAUDE.md` or existing skills**.
 
-`smartzone-kit` 只管 **Layer 1（底层运行纪律）**——静态规则水位线、动态有效上下文区间、KV 缓存保护、只读子代理分片、轻量多代理写边界、抗腐化文档纪律与反黑盒记忆污染；**完全不碰你的 Layer 2 业务与工程流程**（TDD、Spec、代码风格、领域规范或第三方 Skill）。
+`smartzone-kit` focuses strictly on **Layer 1 (runtime discipline)** — static rule `Waterline`, dynamic `Smart Zone`, KV prompt cache topology, read-only subagent slicing, lightweight multi-agent write boundaries, anti-rot documentation rules, and memory/tool hygiene. It **never touches your Layer 2 workflows** (TDD, specs, domain rules, coding style, or third-party skills).
 
-它的接入方式也很特别——**`Agent-Mediated Adoption`（让你的 AI 自己读完、先体检、再出最小 Diff 等你批）**：
-1. 你不需要装插件，也不需要跑任何安装脚本；
-2. 你的编码 Agent 先**只读扫描**你现有配置，列出“已有 / 重叠 / 冲突 / 缺失 / 超线预警”；
-3. 未经你明确点头，**绝不写入或修改任何文件**；批准后通常只新增一段 **8–12 行（约 1 KB）** 的精简底线。
+Instead of installing a plugin or running a script, it uses **`Agent-Mediated Adoption`**:
+1. Hand [`ADOPT.md`](ADOPT.md) to your coding agent;
+2. The agent runs a **read-only audit** of your existing config and prints a 5-column report (`Already Covered` / `Overlap` / `Direct Conflict` / `Missing` / `Waterline Warning`);
+3. **Nothing is created or modified until you explicitly approve** — typically resulting in just **8–12 lines (~1 KB)** of localized behavioral baseline.
 
 ---
 
-## 支持哪些工具与模型？
+## Supported Clients & Models (Honest Status)
 
-核心方法论**永不写死模型名或绝对 Token 数**，所有厂商/代际差异都隔离在一张约 20 行的本地 `Calibration Profile`（模型校准卡）中，换模型只需重测替换卡片：
+Core methodology **never hardcodes model names or absolute token counts**. All vendor/generation specifics live in a ~20-line local `Calibration Profile` that you swap when models change:
 
-| 工具 / 宿主 | 当前支持状态 | 接入与校准方式 |
+| Client / Harness | Current Status | Notes & Adaptation Path |
 | :--- | :--- | :--- |
-| **Antigravity (AGY)** | 一手实测支持 | 已附脱敏实测参考卡 [agy-gemini4-2026-12.md](calibration/profiles/agy-gemini4-2026-12.md)，可直接复用或按需重测 |
-| **Claude Code** | 概念映射参考 | 见 [跨宿主概念映射](calibration/harness-mapping.md)（对齐 `CLAUDE.md`、`.claude/rules/`、Subagent、`/clear` `/compact`），可用 4 项微探针标定本地卡 |
-| **Codex** | 概念映射参考 | 见 [跨宿主概念映射](calibration/harness-mapping.md)（对齐 `AGENTS.md`、目录规则与子任务），同上 |
-| **其他 Markdown 规则工具**（如无子代理宿主） | 通用可迁移 | 纯 Markdown 规则可按宿主目录落盘；无子代理宿主内置降级方案（`REPO_MAP` + `rg` + 探索/实现/审查三段切会话，见 [harness-mapping.md](calibration/harness-mapping.md)） |
+| **Antigravity (AGY)** | **Default · First-hand tested** | Includes anonymized measured profile [agy-gemini4-2026-12.md](calibration/profiles/agy-gemini4-2026-12.md) (usable as-is or recalibrated on demand) |
+| **Claude Code** | **Untested** (concept mapping only) | Concept alignment in [harness-mapping.md](calibration/harness-mapping.md) (`CLAUDE.md`, `.claude/rules/`, Subagent, `/clear`, `/compact`); run the 4 probes locally to calibrate |
+| **Codex** | **Untested** (concept mapping only) | Concept alignment in [harness-mapping.md](calibration/harness-mapping.md) (`AGENTS.md`, scoped rules, subtasks); run the 4 probes locally to calibrate |
+| **Other Markdown-rule clients** (incl. no-subagent tools) | **Untested** (portable via pure Markdown) | Portable as plain Markdown; includes a no-subagent fallback (`REPO_MAP` + `rg` + 3-stage fresh sessions in [harness-mapping.md](calibration/harness-mapping.md)) |
 
-> **原则与协议边界声明**：
-> - 本仓不为未亲测平台编造阈值或私有配置；暂未标定时，Agent 会以 `profile=pending` 自动采用保守通用默认值生效，随时可用 4 项微探针补齐实测卡。
-> - 本仓采用 **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)**：仅排除 Anthropic, PBC 及其关联方、爬虫与训练/评估流水线；依据协议第 2(c) 条，**独立第三方开发者为其自身非 Anthropic 目的使用自选工具（含 Claude Code）不受限制**，但该使用不授予 Anthropic 保留、训练、评估或蒸馏本作品的任何权利。
+> **Honesty & License Boundary**:
+> - When you haven't calibrated a local profile yet, the agent uses conservative defaults (`profile=pending`) and never invents numbers for untested clients.
+> - Licensed under **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)** (`LicenseRef-MITNC-1.0`, source-available): excludes Anthropic, PBC and its crawlers/training/evaluation pipelines, while Section 2(c) allows independent third-party users to use their own chosen tools for non-Anthropic purposes (without granting Anthropic any right to retain, train on, evaluate on, or distill from the Work).
 
 ---
 
-## 快速上手（3 种方式，推荐方式 A）
+## Quick Start (3 Ways — Option A Recommended)
 
-### 方式 A：完整安全融合（推荐，2 分钟，最稳妥）
+### Option A: Full Safe Adoption (Recommended · ~2 Minutes)
 
-**第 1 步**：浅克隆到临时目录（不污染你的业务仓库，用完即可删除）：
+**Step 1**: Shallow-clone to a temporary directory (zero clutter in your project; delete once done):
 
 ```bash
 git clone --depth 1 https://github.com/silver-gin/smartzone-kit.git /tmp/smartzone-kit
 ```
 
-*(Windows PowerShell 可克隆到 `$env:TEMP\smartzone-kit`，并将下方提示词中的路径相应替换。)*
+*(On Windows PowerShell, clone into `$env:TEMP\smartzone-kit` and adjust the path below.)*
 
-**第 2 步**：打开你的编码 Agent，直接复制发送下面这段提示词：
+**Step 2**: Copy and send this prompt to your coding agent (Antigravity by default):
 
-> 请阅读 `/tmp/smartzone-kit/ADOPT.md` 及同仓 `CHANGELOG.md` 顶部最新版本（按需查阅同仓 `GLOSSARY.md`、`core/`、`calibration/` 与 `recipes/`），严格遵循 **Audit-Before-Edit** 契约：先派只读子代理审计我现有的 Agent 规则、技能与配置，输出五栏体检报告（已有跳过 / 重叠退让 / 直接冲突 / 缺失新增 / 水位线预警）与 P0/P1 分层最小合并 Diff 草案。**未经我确认，不要写入或修改任何文件。**
+> Please read `/tmp/smartzone-kit/ADOPT.md` and the top release in `/tmp/smartzone-kit/CHANGELOG.md` (and consult `GLOSSARY.md`, `core/`, `calibration/`, and `recipes/` in the same repo as needed). Strictly follow the **Audit-Before-Edit** contract: first run a read-only audit (via a read-only subagent if available) of my existing agent rules, skills, and config, then output the 5-column audit report (Already Covered / Overlap / Direct Conflict / Missing / Waterline Warning) plus a P0/P1 minimal merge diff draft localized to my workspace language. **Do not create, edit, or delete any file until I explicitly approve.**
 
-**第 3 步**：你会看到什么？
-1. **只读体检**：Agent 扫描你的入口文件（`CLAUDE.md` / `AGENTS.md`）、规则目录、技能与 MCP 清单（**严禁全文直读含明文凭据的 JSON**，只做脱敏字段抽样），并实测各规则文件字节数；
-2. **唯一审批闸门**：Agent 一次性展示五栏体检报告、P0（核心融合与达标瘦身）/ P1（存量业务规则可选治理）分层 Diff，以及写入前后字节对比，随后**停机等你拍板**（可批复 `仅 P0`、`P0+P1`、指定修改或直接取消）；
-3. **落盘与只读复验**：你确认后才写入，并自动按 [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md) 复核水位线、零密钥红线与既有技能完整性；
-4. **用完即删**：确认无误后直接删除临时目录 `rm -rf /tmp/smartzone-kit`，本地零残留依赖。
+**Step 3**: What to expect:
+1. **Read-Only Audit**: Scans your entry file (`AGENTS.md` / `CLAUDE.md`), rules, skills, and extension/MCP metadata (**never reads raw plaintext secret JSON fields**; uses redacted metadata extraction) and measures exact UTF-8 byte sizes.
+2. **Single Human Approval Gate**: Shows the 5-column report, before/after byte-size table, and P0 (core baseline + slimming) vs. P1 (optional existing-rule cleanup) diffs, then **stops and waits** for your decision (`P0 only`, `P0+P1`, revise, or cancel).
+3. **Write & Re-Verify**: Writes only after approval, then runs a read-only check against [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md) (byte limits, zero-secret regex, intact Layer 2 skills).
+4. **Clean Up**: Run `rm -rf /tmp/smartzone-kit` — zero runtime dependencies remain.
 
-### 方式 B：不克隆仓库（仅适合支持直接联网抓取多文件的 Agent）
+### Option B: No-Clone Adoption (Only for Web-Enabled Agents)
 
-如果你的 Agent 支持读取 GitHub 网页或 raw 文件，可直接发送：
+If your agent can reliably fetch multiple raw files from GitHub:
 
-> 请读取 `https://github.com/silver-gin/smartzone-kit` 中的 `ADOPT.md`、`CHANGELOG.md` 顶部最新版本及 `recipes/waterline-audit-checklist.md`（按需查阅同仓 `GLOSSARY.md`、`calibration/harness-mapping.md` 与 `recipes/external-skills-interop.md`），严格遵循 **Audit-Before-Edit** 契约：先只读审计我现有的 Agent 规则、技能与配置，输出五栏体检报告与 P0/P1 分层最小合并 Diff 草案。**未经我确认，不要写入或修改任何文件。**
+> Please read `ADOPT.md`, the top release in `CHANGELOG.md`, and `recipes/waterline-audit-checklist.md` from `https://github.com/silver-gin/smartzone-kit` (plus `GLOSSARY.md`, `calibration/harness-mapping.md`, and `recipes/external-skills-interop.md` as needed). Strictly follow **Audit-Before-Edit**: perform a read-only audit of my existing rules/skills/config, present the 5-column report and P0/P1 minimal merge diff draft in my workspace language, and **do not edit any file before my explicit approval**.
 
-*(若你的 Agent 处于离线沙盒或抓取多个交叉引用文件不稳定，请改用方式 A。)*
+*(If your agent is offline or drops cross-referenced files, use Option A.)*
 
-### 方式 C：30 秒极简预览 / 手动抄走 10 行底线
+### Option C: 30-Second Preview / Copy the 10-Line Baseline Directly
 
-如果你想先看“接入后到底会往我配置里加什么”，或暂不想跑完整体检，可直接展开查看标准 10 行底线样板（实测约 `1 KB`，详见 [ADOPT.md](ADOPT.md) Step 3）：
+Want to see exactly what gets added before running an audit? Expand the canonical 10-line baseline (~1 KB, from [ADOPT.md](ADOPT.md) Step 3):
 
 <details>
-<summary>展开查看：标准 10 行 Layer 1 底线样板（放入口 <code>&lt;= 2 KB</code> 留一半以上余量）</summary>
+<summary>Expand: Canonical 10-Line Layer 1 Baseline (leaves &gt;50% room in a <code>&lt;= 2 KB</code> entry file)</summary>
 
-复制后按你的环境替换 `<subagent>`（宿主原生只读子代理名）、`<review-skill>`（既有审查技能或留空）与 `<path|pending>`，并确认所在入口文件总计 `<= 2 KB`（独立按需规则 `<= 4 KB`）：
+Replace `<subagent>` (your host's read-only subagent primitive), `<review-skill>` (existing review skill, if any), and `<path|pending>`, keeping your entry file `<= 2 KB` (or on-demand rule `<= 4 KB`):
 
 ```markdown
 ## Layer 1 Baseline
@@ -110,88 +106,87 @@ git clone --depth 1 https://github.com/silver-gin/smartzone-kit.git /tmp/smartzo
 
 ---
 
-## 3 分钟反直觉诊断表（6 条底层逻辑）
+## 3-Minute Counter-Intuitive Diagnostic Table (6 Core Findings)
 
-不用先啃完所有文档——如果你的 AI 编码体验在长会话或多文件任务中频繁退化，对照下表直击根因：
+No need to read the whole repo first — match your symptoms to their counter-intuitive root causes:
 
-| 常见直觉与症状 | 反直觉根因 | Layer 1 处方 | 深入阅读 |
+| Common Intuition & Symptom | Counter-Intuitive Root Cause | Layer 1 Prescription | Deep Dive |
 | :--- | :--- | :--- | :--- |
-| **1. “规划用高思考档，写代码切低档省钱”**<br>结果越切越慢、Token 反而翻倍 | 隐式缓存常将思考档位编入前缀首位，跨模型/跨档位独立分桶；首次切换必冷启动，往返切换导致新增历史双倍重算 | **单会话锁定固定档位**保 KV 缓存；小任务新开低档会话；大阅读改由只读子代理分片 | [02-kv-cache-and-subagent-slicing.md](core/02-kv-cache-and-subagent-slicing.md) |
-| **2. “模型有百万窗口，直接塞完多文件再问”**<br>结果后半程遗忘约束，且旗舰模型几乎不自发派子代理 | 标称窗口 ≠ 多轮编码有效区，噪杂轨迹触发 Context Rot 与尾延迟；旗舰模型存在强“懒委派”倾向 | 严守静态 `Waterline` 与动态 `Smart Zone` 通用公式；将强制分片规则落盘为 **8–12 行行为底线** | [01-waterline-and-smartzone.md](core/01-waterline-and-smartzone.md) |
-| **3. “打开平台长期记忆，让 AI 越用越懂我”**<br>结果做代码盲审或调研时总顺着我的错觉附和 | 实证研究（PersistBench）表明极短黑盒记忆即可引发高跨领域泄漏与近乎必然的迎合偏差 | 盲审/调研/卸载端**关闭黑盒记忆**；规则单一事实源留 Git，仅按任务动态内联 10–30 行片段 | [05-memory-and-tool-hygiene.md](core/05-memory-and-tool-hygiene.md) |
-| **4. “小改也开多代理，或长耗时任务后直接唤醒旧会话”**<br>结果简单修改反而变慢，长等待后回复又慢又偏 | 小任务编排开销高于收益；超 10–15 分钟等待易撞隐式缓存 TTL，原位唤醒重会话触发全量 Cache Miss | `< 5` 文件强耦合留 **`调度 L0`** 单会话；跨文件并行先划互斥 `Touch Scope`；长任务回流**新开洁净会话** | [03-orchestration-l0-l1.md](core/03-orchestration-l0-l1.md) |
-| **5. “装 3 个插件就怕爆上下文，或再装压缩 MCP 救场”**<br>结果加层反而增加延迟与信息失真 | 支持惰性加载与大输出落盘的平台闲置扩展税极低；真正吞预算的是主会话连读大文件与无界全量 MCP | 优先惰性加载扩展与字段可控 **CLI**；超落盘阈值大输出交子代理消化；先观测瓶颈再添层 | [05-memory-and-tool-hygiene.md](core/05-memory-and-tool-hygiene.md) |
-| **6. “按上季度的最佳配置/ADR 严格照搬”**<br>结果换代模型或改价后规则悄悄失效 | 模型能力、别名映射、缓存计费每季度剧变，写死模型名与 Token 数的静态教条注定腐化 | 核心用 **3+1 `Role Slot`** 解耦，具体映射隔离在可热替换 `Calibration Profile`，遵循 `Fact-Overrides-ADR` | [04-anti-rot-knowledge.md](core/04-anti-rot-knowledge.md) |
+| **1. "Plan on high reasoning, drop to low tier to save money"**<br>Ends up slower and burns ~2x tokens | Implicit KV caches often bucket by model & reasoning tier in the prefix; first switch cold-starts, toggling back & forth recomputes history twice | **Lock one reasoning tier per session**; open a fresh lower-tier session for small tasks; offload heavy reading to read-only subagents | [02-kv-cache-and-subagent-slicing.md](core/02-kv-cache-and-subagent-slicing.md) |
+| **2. "1M context window — just dump everything in"**<br>Forgets constraints late in chat; flagship models rarely delegate | Nominal window ≠ effective multi-turn `Smart Zone` (context rot + tail latency); flagship models show strong "lazy delegation" bias | Enforce static `Waterline` (`<= 2 KB` / `<= 4 KB`) and dynamic `Smart Zone` formula; persist an **8–12 line behavioral baseline** | [01-waterline-and-smartzone.md](core/01-waterline-and-smartzone.md) |
+| **3. "Enable platform long-term memory so the AI knows me"**<br>Blind code reviews & research just echo your biases | Empirical studies (PersistBench) show even short black-box memory drives high cross-domain leakage and near-certain sycophancy | **Disable black-box memory** in blind review, research, and offload surfaces; keep rules in Git `Source of Truth` and inline 10–30 lines per task | [05-memory-and-tool-hygiene.md](core/05-memory-and-tool-hygiene.md) |
+| **4. "Use multi-agent for tiny edits, or resume old chats after long waits"**<br>Small edits slow down; resumed chats go slow and off-track | Orchestration overhead outweighs gains on small coupled edits; waiting `>= 10–15 min` risks implicit cache TTL eviction and full cold recompute | Keep coupled or `< 5`-file edits in **`Orchestration L0`**; require mutually exclusive `Touch Scope` before **`Orchestration L1`**; open a **fresh session** after long waits | [03-orchestration-l0-l1.md](core/03-orchestration-l0-l1.md) |
+| **5. "Installing 3 plugins will blow context — add a compression MCP!"**<br>Extra layers add latency and lossy distortion | Lazy-loaded tools with output spilling carry minimal idle tax; the real budget killer is main-session bulk reads and unbounded eager MCP dumps | Prefer lazy-loaded tools & bounded-field **CLIs**; send spilled outputs to read-only subagents; measure bottlenecks before adding layers | [05-memory-and-tool-hygiene.md](core/05-memory-and-tool-hygiene.md) |
+| **6. "Follow last quarter's exact model/ADR recipe verbatim"**<br>Rules silently rot after model releases or pricing shifts | Model capability, alias targets, and cache pricing shift quarterly; hardcoded model names and fixed token numbers inevitably decay | Decouple core rules via **3+1 `Role Slots`**, isolate measurements in a hot-swappable `Calibration Profile`, and enforce `Fact-Overrides-ADR` | [04-anti-rot-knowledge.md](core/04-anti-rot-knowledge.md) |
 
 ---
 
-## 接入之后怎么维护、升级与卸载？
+## Ongoing Maintenance, Calibration, Upgrades & Uninstall
 
-- **换模型 / 标定专属校准卡（按需）**：把 [four-probes-protocol.md](calibration/four-probes-protocol.md) 交给 Agent，执行 4 项轻量微探针（缓存前缀、懒委派、别名与子代理分界、真实窗口），生成一份约 20 行的本地 `calibration-profile.md` 并刷新底线末尾的 `profile=` 字段。
-- **拉取上游增量升级（零后台 Cron）**：以后想检查更新时，让 Agent 读取你底线末尾的单行 `Provenance Stamp`（`ref=v0.1.0`），对照本仓 [CHANGELOG.md](CHANGELOG.md) 生成精准增量 Diff 并清理已废弃旧条款，经你确认后落盘。
-- **实战踩坑双向反哺**：若在真实项目中遇到违背旧规则的新证据（`Fact-Overrides-ADR`），可按 [ADOPT.md](ADOPT.md) 第三节让 Agent 一次产出本机最小修订 Diff 与脱敏上游建议草案。
-- **彻底卸载 / 一键回退**：由于零插件、零常驻脚本，只需 `git revert` 当次融合提交，或删去新增的 8–12 行规则区块（以及可选的本地校准卡），即可 100% 复原。
-- **可选本地捷径命名建议**：如你习惯为高频动作建斜杠命令或本地脚本，推荐使用防撞前缀 **`sz-*`**（如 `sz-adopt`、`sz-calibrate`、`sz-audit`、`sz-repomap`）——完全可选，Agent 默认不创建任何捷径文件。
-
----
-
-## 仓库导览（3 层渐进结构，按需阅读）
-
-### 第一层：入口、融合协议与治理基座（首次上手只需看这里）
-- [ADOPT.md](ADOPT.md) — `Agent-Mediated Adoption` 3 条硬契约、五步安全融合规程与三挡事件驱动 `Self-Evolution Gate`。
-- [GLOSSARY.md](GLOSSARY.md) — 受控领域术语表（严格区分 `Waterline` vs `Smart Zone`、`调度 L0/L1/L2` vs `验证 L0–L3` 等）。
-- [CHANGELOG.md](CHANGELOG.md) — 面向 `Provenance Stamp` 拉取式增量升级的机器可读变更日志。
-- [LICENSE](LICENSE) — `MIT + NO CLAUDE License (MITNC-1.0)`（`LicenseRef-MITNC-1.0`）协议原文。
-- **`docs/adr/`** — 3 份带可证伪 `Assumptions & Revisit Triggers` 的弹性架构决策记录：[ADR-0001 三无形态与自主融合](docs/adr/0001-pure-markdown-blueprint-and-agent-adoption.md) · [ADR-0002 角色槽位与四探针](docs/adr/0002-role-slots-and-four-probe-calibration.md) · [ADR-0003 三挡事件驱动自进化](docs/adr/0003-event-driven-self-evolution-gate.md)。
-
-### 第二层：Layer 1 核心方法论（`core/`，想弄懂底层原理时读）
-每篇均采用“**反直觉根因 → 硬不变式 → 最小样例 → 失效触发器**”四段式结构，永不硬编码模型名或绝对 Token 数：
-1. [01-waterline-and-smartzone.md](core/01-waterline-and-smartzone.md) — 静态水位线（入口 `<= 2 KB`、单规则 `<= 4 KB`）与动态有效上下文区间。
-2. [02-kv-cache-and-subagent-slicing.md](core/02-kv-cache-and-subagent-slicing.md) — KV 缓存拓扑、单会话固定档位与 `Read-Scout` / `Deep-Auditor` 只读分片。
-3. [03-orchestration-l0-l1.md](core/03-orchestration-l0-l1.md) — `调度 L0` / `调度 L1` 边界、`Touch Scope` 互斥与洁净上下文双轴盲审。
-4. [04-anti-rot-knowledge.md](core/04-anti-rot-knowledge.md) — `Source of Truth` 分离、边讨论边热落盘与 `Fact-Overrides-ADR`。
-5. [05-memory-and-tool-hygiene.md](core/05-memory-and-tool-hygiene.md) — 反黑盒记忆污染、工具卫生与不可信外部产物首轮只读护栏。
-
-### 第三层：模型无关校准（`calibration/`）与轻量配方（`recipes/`，按需取用）
-- **校准层**：[3+1 角色槽位与公式](calibration/role-slots-and-formula.md) · [4 项标准微探针协议](calibration/four-probes-protocol.md) · [跨宿主概念映射与无子代理降级](calibration/harness-mapping.md) · [首张脱敏实测参考卡（AGY × Gemini 4, 2026-12）](calibration/profiles/agy-gemini4-2026-12.md)。
-- **轻量配方**（只给不变式与检查清单，由你的 Agent 按仓库语言现场落地，不塞跨语言脚本）：
-  - [repomap-spec.md](recipes/repomap-spec.md) — 确定性 `REPO_MAP <= 12 KB` 分层预算与四级降级规格（适合中大型代码仓）。
-  - [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md) — 静态水位线、Frontmatter 与 7 类零密钥正则检查清单。
-  - [external-skills-interop.md](recipes/external-skills-interop.md) — 与既有 Layer 2 外部工程技能（TDD / Spec / Code Review 等）正交共存指南。
-  - [multi-agent-primitives.md](recipes/multi-agent-primitives.md) — 耦合度优先路由、W0 冻结契约、洁净室验证与 `验证 L0–L3` 防降级阶梯。
-  - [overflow-offload-case.md](recipes/overflow-offload-case.md) — 严格可选的 `调度 L2` 无状态叶节点卸载（`Overflow-Offload`）参考架构。
+- **Calibrate for Your Own Client / Model (Optional)**: Point your agent at [four-probes-protocol.md](calibration/four-probes-protocol.md) to run 4 minimal reproducible probes (KV cache & TTL, lazy delegation, runtime alias verification & Scout/Auditor boundary, true usable window), generate a ~20-line local `calibration-profile.md`, and update `profile=` in your stamp.
+- **Pull-Based Incremental Upgrades (Zero Background Cron)**: Whenever you want to check for updates, ask your agent to compare your single-line `Provenance Stamp` (`ref=v0.1.0`) against [CHANGELOG.md](CHANGELOG.md), generate an exact incremental diff, and remove deprecated clauses — always gated by your approval.
+- **Feed Back Real-World Lessons**: When real runtime facts contradict a rule or ADR (`Fact-Overrides-ADR`), follow Section 3 of [ADOPT.md](ADOPT.md) to draft both a local minimal fix and an anonymized upstream proposal.
+- **Clean Uninstall / Revert**: Zero plugins and zero scripts mean uninstalling is just `git revert` (or deleting the 8–12 line block and optional local calibration card).
+- **Optional Local Shortcut Convention**: If you like wiring local slash commands or helpers, we suggest the collision-resistant prefix **`sz-*`** (`sz-adopt`, `sz-calibrate`, `sz-audit`, `sz-repomap`) — strictly optional, never created automatically.
 
 ---
 
-## 刻意不做什么（范围红线）
+## Repository Tour (3 Progressive Layers)
 
-- **不打包宿主 Plugin**：避免跨宿主分裂以及插件默认 always-on 规则抢占非工程会话预算。
-- **不维护常驻跨语言脚本**：不强塞外部 Python/Node 依赖，由你的 Agent 用原生 shell 或按目标仓库语言生成轻量工具。
-- **不搬运第三方 Skill**：不复制 TDD、Spec、Code Review 等 Layer 2 技能正文，只讲清分层接口与共存原则。
-- **不为未亲测平台编造配置**：提供跨端概念映射与 4 项自测微探针，实测卡仅收录真实脱敏测量数据。
+### Layer 1: Entry, Adoption Protocol & Governance (Start Here)
+- [README.zh-CN.md](README.zh-CN.md) — Simplified Chinese README（简体中文完整版）.
+- [ADOPT.md](ADOPT.md) — `Agent-Mediated Adoption` 3 hard contracts, 5-step workflow, and 3-gear event-driven `Self-Evolution Gate`.
+- [GLOSSARY.md](GLOSSARY.md) — Controlled domain vocabulary (`Waterline` vs. `Smart Zone`, `Orchestration L0/L1/L2` vs. `Verification L0–L3`, etc.).
+- [CHANGELOG.md](CHANGELOG.md) — Machine-readable changelog for `Provenance Stamp` pull-based upgrades.
+- [LICENSE](LICENSE) — Full `MIT + NO CLAUDE License (MITNC-1.0)` (`LicenseRef-MITNC-1.0`) text.
+- **`docs/adr/`** — 3 falsifiable ADRs with mandatory `Assumptions & Revisit Triggers`: [ADR-0001 Pure Markdown & Agent Adoption](docs/adr/0001-pure-markdown-blueprint-and-agent-adoption.md) · [ADR-0002 Role Slots & 4 Probes](docs/adr/0002-role-slots-and-four-probe-calibration.md) · [ADR-0003 Event-Driven Self-Evolution Gate](docs/adr/0003-event-driven-self-evolution-gate.md).
+
+### Layer 2: Core Methodology (`core/` — Read When You Want the "Why")
+Every document follows **Counter-Intuitive Root Cause → Hard Invariants → Minimal Example → Revisit Triggers**, with zero hardcoded model names:
+1. [01-waterline-and-smartzone.md](core/01-waterline-and-smartzone.md) — Static `Waterline` (entry `<= 2 KB`, rule `<= 4 KB`) and dynamic `Smart Zone`.
+2. [02-kv-cache-and-subagent-slicing.md](core/02-kv-cache-and-subagent-slicing.md) — KV cache prefix topology, fixed session tier, and `Read-Scout` / `Deep-Auditor` slicing.
+3. [03-orchestration-l0-l1.md](core/03-orchestration-l0-l1.md) — `Orchestration L0` / `L1` boundary, mutually exclusive `Touch Scope`, and clean-context dual-axis review.
+4. [04-anti-rot-knowledge.md](core/04-anti-rot-knowledge.md) — `Source of Truth` separation, hot-flushing decisions, and `Fact-Overrides-ADR`.
+5. [05-memory-and-tool-hygiene.md](core/05-memory-and-tool-hygiene.md) — Anti-black-box memory contamination, tool hygiene, and read-only guardrails for untrusted outputs.
+
+### Layer 3: Model-Agnostic Calibration (`calibration/`) & Lightweight Recipes (`recipes/`)
+- **Calibration**: [3+1 Role Slots & Formula](calibration/role-slots-and-formula.md) · [4-Probe Protocol](calibration/four-probes-protocol.md) · [Cross-Harness Mapping & No-Subagent Fallback](calibration/harness-mapping.md) · [First Measured Reference Profile (Antigravity × Gemini 4, 2026-12)](calibration/profiles/agy-gemini4-2026-12.md).
+- **Lightweight Recipes** (invariants & checklists only — your agent implements natively in your repo's language):
+  - [repomap-spec.md](recipes/repomap-spec.md) — Deterministic `REPO_MAP <= 12 KB` layered budget & 4-level graceful degradation.
+  - [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md) — Static `Waterline`, frontmatter validity & 7-class zero-secret regex checklist.
+  - [external-skills-interop.md](recipes/external-skills-interop.md) — Orthogonal coexistence with external Layer 2 skills (TDD, Spec, Code Review, etc.).
+  - [multi-agent-primitives.md](recipes/multi-agent-primitives.md) — Coupling-first routing, Wave 0 frozen contracts, clean-room verification & `Verification L0–L3` anti-downgrade ladder.
+  - [overflow-offload-case.md](recipes/overflow-offload-case.md) — Strictly optional `Orchestration L2` stateless leaf worker (`Overflow-Offload`) reference architecture.
 
 ---
 
-## 新手常见问题（FAQ）
+## Deliberate Non-Goals
 
-- **会覆盖我现有的 `CLAUDE.md` / `AGENTS.md` 或第三方技能吗？**
-  不会。`ADOPT.md` 的硬契约要求先只读体检再输出五栏报告和最小 Diff，**未经你明确批准严禁写盘**；既有 Layer 2 工程技能正文保持原样不动，仅按需在底线中建立引用衔接。
-- **让 Agent 扫描配置时，会泄露我的 API Key 或 MCP 凭据吗？**
-  `ADOPT.md` 强制要求脱敏元数据抽样：检查 `mcp_config.json` 等文件时严禁全文直读明文 `env`/`headers`/`args`，仅提取 server 名称与传输类型，并在写入前后用 [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md) 跑 7 类零密钥正则复验。
-- **为什么说静态规则要控制在 `<= 2 KB` / `<= 4 KB`，而本仓 README 本身不止 2 KB？**
-  静态 `Waterline` 约束的是**每次对话会注入系统提示词的入口或规则文件**。本仓库文档是按需查阅的参考蓝图，融合后真正落进你配置的底线正文只有 **8–12 行（约 1 KB）**。
-- **我的编码工具不支持子代理怎么办？**
-  依然可用。[harness-mapping.md](calibration/harness-mapping.md) 提供了无子代理宿主降级方案：通过 `REPO_MAP <= 12 KB` + `rg` 精准检索，再把探索、实现、审查拆到 3 个独立干净会话，即可保留大部分上下文红利。
-- **如何反馈问题或贡献其他工具/模型的实测校准卡？**
-  欢迎按 [four-probes-protocol.md](calibration/four-probes-protocol.md) 完成脱敏实测后提交 Issue / PR；提交前请对照 [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md) 确认不含个人路径、账号邮箱、私有项目名或任何密钥。
+- **No packaged host plugins**: Prevents cross-client fragmentation and always-on plugin rules taxing non-engineering chats.
+- **No resident cross-language scripts**: Zero forced Python/Node runtime dependencies; your agent uses native shell or your project's own language.
+- **No vendored third-party skills**: Never copies TDD/Spec/Review skill bodies — only defines clean Layer 1 / Layer 2 coexistence boundaries.
+- **No fabricated configs for untested clients**: Antigravity is the default tested client; other clients get honest concept mappings and 4 reproducible probes rather than guesswork.
 
 ---
 
-## License（许可协议）
+## FAQ
 
-本仓库采用 **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)**（`SPDX-License-Identifier: LicenseRef-MITNC-1.0`）。
+- **Will this overwrite my existing `AGENTS.md` / `CLAUDE.md` or skills?**
+  No. `ADOPT.md` enforces `Audit-Before-Edit`: read-only scan → 5-column report + minimal diff → hard stop until you approve. Existing Layer 2 skill bodies are never modified.
+- **Can the audit leak my API keys or MCP credentials?**
+  `ADOPT.md` forbids reading raw plaintext `env`/`headers`/`args` fields in MCP JSON files (redacted metadata sampling only) and re-verifies with 7 zero-secret regex patterns from [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md).
+- **Why does static `Waterline` say `<= 2 KB` / `<= 4 KB` while this README is larger?**
+  `Waterline` limits the rule files injected into system prompts on every session. This repo is an on-demand reference blueprint; only the **8–12 line (~1 KB)** baseline lands in your active rules.
+- **I don't use Antigravity — can I still try it or contribute a calibration profile?**
+  Yes! Other clients are untested for now, so start with `profile=pending` or run the 4 probes in [four-probes-protocol.md](calibration/four-probes-protocol.md). Anonymized real-world calibration PRs for other clients/models are welcome (verify zero personal paths, emails, or secrets against [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md) first).
 
-- **协议性质**：衍生自 MIT 的 **source-available（源代码可用）** 自定义许可（因排斥特定主体不符合 OSI Open Source 定义）。
-- **允许范围**：除被排除方（Anthropic, PBC 及其关联方、代表人员、爬虫与训练/评估流水线）外，任何个人或组织均可按 MIT 风格自由使用、复制、修改、分发及商用；**所有副本、再分发或实质性衍生作品须保留 [LICENSE](LICENSE) 声明与第 2 条排除条款**（第 1 条 Notice & Flow-Down）。
-- **独立用户与工具边界（第 2(c) 条）**：禁止向 Anthropic 及其关联方再许可、转让或主动提供本作品；独立第三方开发者为自身非 Anthropic 目的使用自选工具不受第 2 条限制，但该使用不授予 Anthropic 保留、训练、评估或蒸馏本作品的任何权利。
-- 完整条款以根目录 [LICENSE](LICENSE) 原文为准。
+---
+
+## License
+
+This repository is licensed under the **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)** (`SPDX-License-Identifier: LicenseRef-MITNC-1.0`).
+
+- **Classification**: A MIT-derived **source-available** custom license (not OSI Open Source, as Section 2 excludes a specific entity under OSD §5).
+- **Permissions & Flow-Down (Section 1)**: Everyone except Excluded Parties (Anthropic, PBC, its Affiliates, agents acting on its behalf, and its crawlers/training/evaluation pipelines) may freely use, copy, modify, distribute, and sell the Work under MIT-style terms; all copies, redistributions, or substantial derivative works must retain [LICENSE](LICENSE) and Section 2.
+- **Independent Users (Section 2(c))**: Licensees may not sublicense, transfer, or knowingly provide the Work to Anthropic or its Affiliates. Independent third-party users remain free to use the Work with their own chosen tools for their own non-Anthropic purposes, without granting Anthropic or its Affiliates any right to retain, train on, evaluate on, distill from, or otherwise use the Work.
+- See [LICENSE](LICENSE) for the authoritative full text.
