@@ -1,0 +1,69 @@
+# Calibration Profile: AGY（Antigravity）× Gemini 4（2026-12 脱敏实测参考卡）
+
+本卡为 `smartzone-kit` 首张官方带日期参考 `Calibration Profile`，全部一手数据来自 **2026-12-17 至 2026-12-22** 在 **AGY（Antigravity**，参考版本 `Local Workbench 2.40.0` 及 `AGY CLI`）上的脱敏实测与同期公开评测对照。**本卡是一份带时效边界的快照，不是永久真理；模型换代或计费/缓存策略变更后应整卡重校替换。**
+
+---
+
+## 一、核心声明式映射快照（~20 行可直接复用段）
+
+```yaml
+profile_id: agy-gemini4-2026-12
+harness: AGY (Antigravity Local Workbench 2.40.0 / AGY CLI)
+last_verified: 2026-12-22
+review_cadence_days: 30
+verified_models:
+  - gemini-4-neon-xhigh
+  - gemini-4-neon-high
+  - gemini-helium-tiered-xhigh
+  - gemini-helium-tiered-high
+role_slots:
+  Main-Reasoner: Neon XHigh (单会话锁死；边界清晰小脚本可新开会话用 Neon High；清晰单测/文档可灰度 Helium 盯返工率)
+  Read-Scout: pro (映射 gemini-helium-tiered-xhigh；10+ 路极简扇出可临时逃生用 Gemini Helium High)
+  Deep-Auditor: inherit (主会话降档时显式传 Gemini Neon XHigh)
+  Overflow-Offload: 可选独立无状态云端配额池 (300K+ 原始单文档 / 巨型 Diff / 独立盲审)
+subagent_denylist: [flash (旧代 hydrogen-high), flash_lite (3.5-flash-lite), Neon High (只读盲评夹心劣势位，仅禁用于只读子代理)]
+window_and_smartzone:
+  usable_window: 512K               # AGY 内 Neon 上限（区别于 API 标称 1M）
+  auto_compact_line: undisclosed    # 未公开固定值，按公式取 50% 保守封顶
+  smart_zone_multi_turn: <= 256K
+  single_turn_readonly: 256K-400K   # 单份 300K+ 优先分片或卸载
+  spill_threshold: "> 10 KiB"       # MCP/工具大输出落盘即交 Read-Scout
+  cache_ttl_handoff_cutoff: ">= 10-15 min"  # 超过则新开洁净会话，不原位唤醒旧会话
+revisit_triggers:
+  - 试跑 1 周后 Neon XHigh 延迟拖慢或周配额吃紧 -> 评估回调 Neon High
+  - 开放跨档共享 KV 缓存，或 pro 别名不再映射 Helium XHigh
+  - 2027-01-12 缓存写 1.25x 生效后重估成本，或 Helium 灰度返工率接近 Neon
+```
+
+*(主戳归属参见 [ADOPT.md](../../ADOPT.md) 契约 3，本卡以 `profile_id` 与 `last_verified` 自标识。)*
+
+---
+
+## 二、脱敏实测证据附录（4 项微探针记录）
+
+### 1. 探针 1 · 隐式 KV 缓存三态与长耗时 TTL
+- **架构前提**：`Gemini 4` 仅支持隐式缓存，`thinking_level` 位于 4 段前缀第 1 位，跨模型/跨思考档各占独立缓存桶；`2027-01-12` 起 Gemini API 全系缓存写按 **`1.25×`** 计费（Vertex 价表测量时点同系 `Neon` / `Helium` 前身标 `1.25×`，同系轻量档 `Carbon` 标 `N/A`）。
+- **首切冷启动（`0%`）**：3 组匿名实测会话（`329.5K`、`244.8K`、`291.4K`）首次切档均 `0%` 命中；AGY CLI 社区议题 `antigravity-cli#1824` / `#2256` 首次切换 100% 归 `0`。
+- **热态往返掉缓**：匿名会话 A 间隔 `21s` 回切 `xhigh`，命中率 `99.0% → 63.4%`（掉 `127.7K`）；匿名会话 B 间隔 `12s` 回切，命中率 `99.2% → 73.5%`（掉 `108.9K`）。单会话仅 `2–5` 次切换即多算 `~431K–433K` uncached tokens（测量时点折合 `~$1.23`，`1.25×` 缓存写生效后 `~$1.55`，未计交接计划输出 `14.6K–16.9K` tokens）；每轮尾部固定重算 `~2,050` tokens。
+- **久置驱逐与唤醒塌缩**：社区 `AGY CLI` `39,000` 轮大样本显示静置 `5–15m` 命中 `92.1%`，`~2h` 确定性归 `0%`；匿名会话 C 间隔 `79m` / `86m` 连续两次归 `0%`；`exit_plan_mode` 唤醒下匿名会话 D 间隔 `59s` 跌至 `4.2%`；社区 `#2256`（24 会话）显示 Orchestrator 独占全部 uncached 输入 `56.1%`（`2.40.0` 仍复现）。
+- **长任务 TTL 实证（2026-12-22）**：约 `15.7 min` 真实异步单结束后原位唤醒重型派单会话，触发全量 KV Cache Miss；故将默认回收改为**原项目洁净新会话**，仅 `< 10 min` 极短单考虑原位唤醒。
+- **交互延迟参考**（`Gemini 4 Neon`，截至 `2026-12-18` 公开汇总采集快照，原出处未附样本总量）：Artificial Analysis 含思考首答案均值 `55.49s`；生产流式首 delta `p50 9.50s` / `p95 35.36s`。
+
+### 2. 探针 2 · 懒委派与高噪退化对照（截至 `2026-12-18` 公开汇总快照）
+- **懒委派对照（Vals Harness `Medium` 档，同口径 `Gemini 4 Neon`）**：原厂 AGY（Antigravity）`155` 题中主模型仅自主派发子代理 **`4` 次**，对比 Claude Code **`539` 次**；跨双宿主合计 **`22` 次** vs **`825` 次**——证实必须落盘防懒委派硬底线。
+- **高噪直灌 vs 洁净检索**（同截至 `2026-12-18` 采集快照，原始汇总未单列各榜发布日）：官方 Model Card 洁净 `1M` 检索（MRCR v2）达 **`92%`**（#1）；但 Artificial Analysis 无工具 `GDP.pdf-AA` 上 `Neon xhigh`（`28.0%`）反低于 `high`（`33.4%`，含报错/缺席计 0 效应，区别于带工具 Surge AI 榜 `53.4%`），印证多轮噪杂长轨迹存在显著退化拐点。
+
+### 3. 探针 3 · 运行时别名核验与 12 组受控盲评（2026-12-18）
+- **6 组运行时转录直读核验**：`pro → gemini-helium-tiered-xhigh`；`inherit → gemini-4-neon-xhigh`；`flash → gemini-4-hydrogen-tiered-high`（旧代，禁用）；`flash_lite → gemini-3.5-flash-lite`（禁用）。另注：显式显示名在 `invoke_subagent` 生效，但结构化工作流 `run_workflow` 测量时点仅接受上述 4 个抽象词。
+- **12 组受控盲评矩阵（4 档 × 3 任务，全员 `0%` 幻觉率）**：
+
+| 盲评任务 | `inherit` (`Neon XHigh`) | `Neon (High)` | `pro` (`Helium XHigh`) | `Gemini Helium (High)` |
+| :--- | :--- | :--- | :--- | :--- |
+| **Task C**（单份密集规范 `33.7 KB`，`35` 硬约束） | `35/35` (`100%`)，`136s` / `19.6K` out | `35/35` (`100%`) | `35/35` (`100%`) | `35/35` (`100%`)，**`33s` / `7.2K` out**（快 `4.1×`，0 引用误差） |
+| **Task A**（`9` 份 `~75 KB` 跨文档一致性，`12` S1 + `15` S2） | S1 **`83.3%`**，`390s` | S1 **`62.5%`**，`292s`（比 `pro` 低 `29.2pp`、慢 `1.9×`、单价高 `2×`） | S1 **`91.7%`**（`11/12`），加权 `75.6%`，**`153s`**（快 `2.5×`） | S1 **`50.0%`**，`99s` |
+| **Task B**（`5` 模块 `~279 KB` 跨模块不变量，`13` S1 + `11` S2） | S1 **`100.0%`**（`13/13`），加权 `81.1%`，净 `~391s`（独捕权限异常处理缺陷） | S1 **`76.9%`**（`10/13`），加权 `70.3%`，`262s`（漏 `3/13` S1） | S1 **`50.0%`**，`162s`（漏跨函数静默遗漏与跨循环脏键） | S1 **`38.5%`**，`125s` |
+
+- **收口结论（2026-12-19）**：`Neon (High)` 在跨文档被 `pro` 全面支配、在代码深审显著漏检，淘汰出日常路由；日常收口为两档——**`Read-Scout = pro`**、**`Deep-Auditor = inherit`**（低档主会话显式传 `Gemini Neon (XHigh)`）。
+
+### 4. 探针 4 · 真实可用窗口与 `Smart Zone` 标定
+- AGY 内 `Neon` 窗口上限实测为 **`512K`**，服务端自动压缩线未公开固定值；代入通用公式取 `50%` 封顶，锁定多轮编码 **`Smart Zone <= 256K`**，单轮低噪只读放宽至 `256K–400K`，单份 `300K+` 原始巨型文档或超大 Diff 优先分片或交可选 `Overflow-Offload`。
