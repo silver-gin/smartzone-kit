@@ -35,6 +35,7 @@
 ```
 
 - `repo`：上游仓库地址或仓名；`ref`：取自上游 [CHANGELOG.md](CHANGELOG.md) 顶部最新版本（如 `v0.1.0`）；`profile`：生效校准卡 ID（未标定时填 `pending`）。
+- **许可与流转边界（[LICENSE](LICENSE)）**：本仓采用 `MIT + NO CLAUDE License (MITNC-1.0)`（`LicenseRef-MITNC-1.0`，source-available 自定义许可）。凡对外再分发本仓副本或实质性衍生部分须按第 1 条保留版权与第 2 条排除声明；独立第三方开发者为其自身非 Anthropic 目的使用自选工具执行本融合流程不受第 2(c) 条限制，但不得借此向 Anthropic, PBC 或其关联方授予保留、训练、评估或蒸馏本作品的任何权利。
 
 ---
 

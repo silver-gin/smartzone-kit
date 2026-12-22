@@ -14,8 +14,9 @@
 - **治理基座与术语体系**：
   - `GLOSSARY.md`：定义 6 个核心新术语（`Role Slot`、`Calibration Profile`、`Calibration Protocol`、`Agent-Mediated Adoption`、`Provenance Stamp`、`Self-Evolution Gate`）及基础受控术语（`Waterline`、`Smart Zone`、`Fact-Overrides-ADR`、`Source of Truth`、`Surface`、`Orchestration Tier vs. Verification Fidelity`、`Touch Scope`）。
   - `docs/adr/0001`–`0003`：3 份带 `Assumptions & Revisit Triggers` 的弹性 ADR，锁定三无交付形态、3+1 角色槽位与 4 项微探针、三挡事件驱动自进化闸门。
-- **入口与自主融合协议**：
-  - `README.md`：3 分钟反直觉诊断表（6 条底层逻辑）、一键融合启动词、3 层导航与可选 `sz-*` 本地捷径命名约定。
+- **入口、许可与自主融合协议**：
+  - `LICENSE`：采用 `MIT + NO CLAUDE License (MITNC-1.0)`（`LicenseRef-MITNC-1.0`，source-available 自定义许可）。
+  - `README.md`：面向首次访问者的 30 秒总览、工具兼容矩阵、3 种快速上手路径（含浅克隆一键融合、免克隆与 10 行底线预览）、3 分钟反直觉诊断表（6 条底层逻辑）、维护/升级/卸载说明、3 层导航、FAQ、协议边界声明与可选 `sz-*` 本地捷径命名约定。
   - `ADOPT.md`：`Audit-Before-Edit`（安全脱敏抽样 + 五栏体检报告）、`Defer-to-User + 8–12 行防懒委派底线`（分场景落点 + P0/P1 分层 Diff）、单点 `Provenance Stamp` 三契约，以及三挡事件驱动 `Self-Evolution Gate` 操作规程。
 - **Layer 1 核心方法论（`core/01`–`05`）**：
   - 静态 `Waterline`（入口 `<= 2 KB`、单条规则 `<= 4 KB`）与动态 `Smart Zone` 公式；
