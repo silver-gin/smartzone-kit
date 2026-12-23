@@ -6,6 +6,41 @@
 
 ---
 
+## [0.1.1] - 2026-12-23
+
+基于 2026-12-21–23 匿名 9 组高推理生产多轮会话队列的实测反哺修补版：保持 `ADOPT.md` 10 行 Layer 1 基线样板逐字节不变（零下游基线抖动），聚焦细化自输出前缀累积、双面读取边界、前缀变动 0% 缓存触发、概率型 TTL 与探针 2 实测覆盖。
+
+### Added
+- **单代理自输出前缀累积不变量（`core/01`、`core/03`、`recipes/multi-agent-primitives.md`）**：
+  - 记录单代理窗口内思考链 + 大编辑载荷（`edit_file`/`write_file`）稳定占据活跃上下文净增量 `~35%–40%`（AGY 参考卡实测 `~36%–40.3%` 及单步跨单预演独白 `23.1K` tokens）；
+  - 将“单上下文至多 1 张重型编码单”按调度层级泛化：`调度 L0` 单会话坚持工单间 `/clear` 与迭代编码直落首切片；`调度 L1`（`/swarm`、Agent Teams、`run_workflow` 等）允许顶层多任务并行，但约束单 worker 限载 1 重单且完工释放、共享消息板/协调者严守 Pass-by-Reference（禁广播源码全文、完整 Diff 或长日志，防 N 路自输出交叉污染前缀），并同步至 `recipes/multi-agent-primitives.md`。
+- **`Read-Scout` 双面读取边界三分类表（`core/02`）**：
+  - 区分“待改目标幻觉（Edit-Target Illusion）”与“双倍读税（Double-Read Tax）”，明确三类分流：重改核心文件主会话直读；局部微调配角大文件与尾部追加大测试**禁全量直读**（先 `grep -n` 局部读或先派 `Read-Scout` 取 `file:line` 锚点）；纯只读多文档/扫仓/超 `spill_threshold` 落盘输出强制并行 `Read-Scout`。
+- **前缀变动即刻 `0%` 缓存触发与探针扩展（`core/02`、`calibration/four-probes-protocol.md`、`calibration/profiles/agy-gemini4-2026-12.md`）**：
+  - 探针 1 新增“前缀变动即刻失效测试”（改盘全局规则/技能、热重载 MCP 工具、跨通道或长休眠后刷新动态前缀在 `< 5 min` 内即触发 `0%` 全量冷重算），并补充高水位会话改规则/重载 MCP 后立即换新窗纪律；
+  - 探针 2 新增“场景 B：多文件编码交接单开局（待改目标幻觉检验）”测试用例，并在 `agy-gemini4-2026-12.md` 补录本地脱敏 9 会话生产队列数据（`last_verified: 2026-12-23`）。
+
+### Changed
+- **概率型 TTL 诚实表述（`core/02`、`calibration/four-probes-protocol.md`、`calibration/profiles/agy-gemini4-2026-12.md`）**：结合生产会话既多次出现 `12–19 min` 仍命中、又偶发 `4m 58s` 零改动驱逐的实证，将 `>= 10–15 min` 明确界定为**概率经验线**而非固定硬时钟墙。
+- **双语入口整体升级（`README.md`、`README.zh-CN.md`）**：
+  - 双语同步新增 **调度层级（`调度 L0 / L1 / L2`）与验证保真度（`验证 L0–L3`）一表看懂** 速查段，更新 3 分钟诊断表与仓库导览以承接 `v0.1.1` 实测要点，并将预览示例与维护升级说明中的 `ref=v0.1.0` 刷新为 `ref=v0.1.1`；
+  - `README.zh-CN.md` 全面补齐所有英文标语/术语的中文对照并新增 10 行中文等价底线预览（与 `ADOPT.md` 原版 10 行 `1022 B` 样板逐行对照），`README.md` 顶部标语同步附带中文对照与中文完整版直达入口；`ADOPT.md` 10 行基线正文保持逐字节不变（`< 1 KB`）。
+
+### Deprecated
+- 无。
+
+### Removed
+- 无。
+
+### Migration Guide for Agents
+- **已有 `v0.1.0` 接入用户（8–12 行基线零抖动）**：
+  1. `ADOPT.md` 10 行 Layer 1 底线正文无破坏性变更，**无需扩写用户入口底线**，仅需将单点 `Provenance Stamp` 的 `ref=v0.1.0` 更新为 `ref=v0.1.1`；
+  2. 若用户在按需工程规则中展开了子代理或缓存细则，可按需补入两条轻量约束：① 局部微调的配角大文件与大测试禁全量直读（先 `grep -n` 局部读或派 `Read-Scout`，仅重改核心直读）；② 改全局规则/技能或热重载 MCP 后高水位会话直接换新窗；
+  3. 若直接复用上游 `agy-gemini4-2026-12.md` 参考卡，可同步刷新为 `last_verified: 2026-12-23` 与新版 `cache_ttl_handoff_cutoff` 注释；若本地已独立自测校准卡，则保留本机实测日期，仅按需补注概率型 TTL 与前缀变动换窗说明。
+- **首次接入用户（尚无 `Provenance Stamp`）**：完整执行 `ADOPT.md` 第一至第二节五步流程，落盘 `ref=v0.1.1`。
+
+---
+
 ## [0.1.0] - 2026-12-22
 
 初始公开基线版本：构建纯 Markdown、零插件、零常驻脚本、零搬运第三方 Skill 的 Layer 1 正交方法论与 `Agent-Mediated Adoption` 蓝图。

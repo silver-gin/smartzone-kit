@@ -8,6 +8,7 @@
 
 - **只为并发 Slice Worker 与独立 `verifier` 派发子代理**：协调者（Coordinator）、进度追踪与最终汇总全部留在主会话，**严禁派发空转轮询监控（watcher）子代理**。
 - **并发写边界严格互不相交**：同一并发波次内的所有 Slice Worker 必须拥有互斥的文件或资源所有权；按具体职责命名切片（如 `auth-refresh-slice`），禁止泛泛编号（如 `agent-1`）。
+- **单 Worker 限载 1 张重型单且完工即释放**：受单代理 `~35%–40%` 自输出前缀累积约束（见 [core/01](../core/01-waterline-and-smartzone.md)），每个独立 Slice Worker 上下文至多承接 1 张重型编码单、完工即释放，严禁在同一 Worker 窗口串行堆叠多单。
 
 ---
 
