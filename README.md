@@ -1,19 +1,17 @@
 # smartzone-kit
 
-**English** | [简体中文完整版（中文读者点这里）](README.zh-CN.md)
+**English** | [简体中文](README.zh-CN.md)
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
 **Keep your AI coding agent sharp, cache-friendly, and disciplined across long sessions and multi-file tasks — without overwriting your existing setup.**
-*(让你的 AI 编码 Agent（智能体）在长会话与多文件任务中保持清醒、省缓存、不乱改配置。)*
 
 Pure Markdown · Zero Plugins · Zero Resident Scripts · Zero Vendored Third-Party Skills · Read-Only Audit Before Any Edit.
-*(纯 Markdown 文档交付 · 零插件 · 零常驻脚本 · 零搬运第三方技能 · 先只读体检，批准再动文件。)*
 
-> **Default Client & Testing Status（默认客户端与实测范围）**:
-> - **Default client: Antigravity (AGY)** — currently the **only** client with first-hand empirical testing and a reference calibration profile ([`agy-gemini4-2026-12.md`](calibration/profiles/agy-gemini4-2026-12.md)). *(默认客户端为 Antigravity，目前唯一完成一手实测并附脱敏校准卡。)*
-> - **Other clients (Claude Code, Codex, Cursor, etc.): Not yet tested.** Only concept-level mappings and a 4-probe self-calibration protocol are provided; we never fabricate thresholds or configs for untested tools. *(其他客户端暂未实测，仅提供概念映射与 4 项自测微探针，不编造阈值。)*
-> - **Language note（中文完整版提示）**: Full Simplified Chinese README is at [README.zh-CN.md](README.zh-CN.md). Internal protocol docs (`ADOPT.md`, `core/`, `calibration/`, `recipes/`) are authored in Simplified Chinese; modern coding agents read them natively and localize the 8–12 line baseline to your workspace's language. *(不懂英文的中文读者请直接阅读 [简体中文完整版](README.zh-CN.md)；仓库内核心协议文档本身为简体中文，主流编码智能体可原生阅读并按项目语言落盘。)*
+> **Default Client & Testing Status**:
+> - **Default client: Antigravity (AGY)** — currently the **only** client with first-hand empirical testing and a reference calibration profile ([`agy-gemini4-2026-12.md`](calibration/profiles/agy-gemini4-2026-12.md)).
+> - **Other clients (Claude Code, Codex, Cursor, etc.): Not yet tested.** Only concept-level mappings and a 4-probe self-calibration protocol are provided; we never fabricate thresholds or configs for untested tools.
+> - **Language note**: Internal protocol and methodology documents (`ADOPT.md`, `core/`, `calibration/`, `recipes/`) are currently authored in Simplified Chinese. Modern coding agents read them natively and localize the resulting 8–12 line baseline to your workspace's language.
 
 ---
 
@@ -152,7 +150,7 @@ No need to read the whole repo first — match your symptoms to their counter-in
 ## Repository Tour (3 Progressive Layers)
 
 ### Layer 1: Entry, Adoption Protocol & Governance (Start Here)
-- [README.zh-CN.md](README.zh-CN.md) — Simplified Chinese README（简体中文完整版，含全量中文对照）.
+- [README.zh-CN.md](README.zh-CN.md) — Simplified Chinese README (full edition with Chinese glosses for all English terms).
 - [ADOPT.md](ADOPT.md) — `Agent-Mediated Adoption` 3 hard contracts, 5-step workflow, and 3-gear event-driven `Self-Evolution Gate`.
 - [GLOSSARY.md](GLOSSARY.md) — Controlled domain vocabulary (`Waterline` vs. `Smart Zone`, `Orchestration L0/L1/L2` vs. `Verification L0–L3`, etc.).
 - [CHANGELOG.md](CHANGELOG.md) — Machine-readable changelog for `Provenance Stamp` pull-based upgrades.
