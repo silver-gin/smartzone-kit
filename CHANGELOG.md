@@ -6,6 +6,18 @@
 
 ---
 
+## [Unreleased]
+
+安全加固补充（仅更新 `recipes/` 规范与 `README` 正则数量口径，保持 `ADOPT.md` 10 行 Layer 1 基线与 `core/` 逐字节不变）：
+
+### Changed
+- **`recipes/waterline-audit-checklist.md`**：敏感文件名硬护栏将 `credentials*.json` 放宽为 `*credential*.json` 并明确大小写不敏感；零密钥内容正则升级为 8 类（`Bearer` 大小写不敏感、`AWS` 兼容 `ASIA` 临时密钥、`PEM` 兼容无空格私钥头、新增 URL 内嵌凭据，同步 §5 原生 `rg` 自检样例）；公开脱敏红线补充指向本机凭据文件/目录的路径；同步安全闭环强化 `audit` 拒收符号链接/非普通文件、`apply` 强制前置备份（不提供 `--no-backup` 逃生开关）+ 落盘 SHA-256 清单反扫自验 + 写前祖先符号链接/类型冲突检查、`restore` 非删除式回滚与 `pre-restore` 落盘自验。
+- **`recipes/repomap-spec.md`**：7 级短路过滤链加固 `unsafe_path`（绝对路径/反斜杠/盘符/NUL）、`secret_filename` 大小写不敏感、体积上限改为先按元数据检查再读文件内容，并同步引用 8 类零密钥正则。
+- **`recipes/overflow-offload-case.md`**：补充单写者状态台账与消费端游标损坏时 fail-closed 停机告警不变量（台账保留 `.corrupt` 现场且禁静默重置或覆盖终态工单；游标禁静默清零导致历史产物重放）。
+- **`README.md` / `README.zh-CN.md`**：同步零密钥正则数量口径至 8 类。
+
+---
+
 ## [0.1.1] - 2026-12-23
 
 基于 2026-12-21–23 匿名 9 组高推理生产多轮会话队列的实测反哺修补版：保持 `ADOPT.md` 10 行 Layer 1 基线样板逐字节不变（零下游基线抖动），聚焦细化自输出前缀累积、双面读取边界、前缀变动 0% 缓存触发、概率型 TTL 与探针 2 实测覆盖。

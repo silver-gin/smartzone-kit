@@ -24,13 +24,13 @@
 
 扫描仓库候选文件时，按以下严格优先级顺序判定（任一命中即剔除或阻断）：
 
-1. **`unsafe_path`**：空路径或包含 `../` 路径穿越段 → 剔除。
+1. **`unsafe_path`**：空路径、绝对路径、含 `../` 路径穿越段、反斜杠 `\` / 盘符或 NUL 字符 → 剔除。
 2. **`outside_slice`**：若启用局部切片前缀白名单，未命中白名单 → 剔除。
-3. **`secret_filename`（不可被普通 ignore 覆盖的硬护栏）**：强制排除 [waterline-audit-checklist.md](waterline-audit-checklist.md) 第三节第 1 项定义的全部 **11 类敏感文件名模式**（仅显式豁免 `.env.example` / `.env.template` / `.env.sample`），单一事实源维护，不在此处重复罗列。
+3. **`secret_filename`（不可被普通 ignore 覆盖的硬护栏）**：**按大小写不敏感**强制排除 [waterline-audit-checklist.md](waterline-audit-checklist.md) 第三节第 1 项定义的全部 **11 类敏感文件名模式**（仅显式豁免 `.env.example` / `.env.template` / `.env.sample`），单一事实源维护，不在此处重复罗列。
 4. **仓级 ignore 规则**：尊重 `.gitignore` 或自定义快照忽略文件（支持 `dir/`、带 `/` 路径 glob、文件名 glob）。
 5. **媒体与二进制扩展名**：跳过图像/设计、音视频、压缩包/富文档、编译产物/字体、模型权重/数据库/数值阵列等非文本扩展名。
-6. **非普通文件与体积上限**：跳过符号链接、失效文件、不可读文件与超 `1024 KB` 文件。
-7. **全文本零密钥正则扫描**（跳过前 `4096 B` 含 `\x00` 的二进制文件）：参照 [waterline-audit-checklist.md](waterline-audit-checklist.md) 中的 7 类密钥正则；支持显式行内豁免注释（如 `pragma: allowlist secret`）；**任一未豁免命中必须令整次打包/快照直接失败阻断（非零退出码）**，绝不静默跳过。
+6. **非普通文件与体积上限**：先按元数据（如 `lstat` / git 对象大小）检查体积再读文件内容，跳过符号链接、失效/非普通文件、不可读文件与超 `1024 KB` 文件（防超大单文件打爆内存）。
+7. **全文本零密钥正则扫描**（跳过前 `4096 B` 含 `\x00` 的二进制文件）：参照 [waterline-audit-checklist.md](waterline-audit-checklist.md) 中的 8 类密钥正则；支持显式行内豁免注释（如 `pragma: allowlist secret`）；**任一未豁免命中必须令整次打包/快照直接失败阻断（非零退出码）**，绝不静默跳过。
 
 ---
 

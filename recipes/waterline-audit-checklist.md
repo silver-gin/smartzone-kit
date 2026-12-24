@@ -38,20 +38,21 @@
 
 **硬原则**：不仅扫描 `.json`，而应扫描仓库中**全部非二进制文本文件**，并叠加敏感文件名黑名单。
 
-### 1. 敏感文件名硬护栏（11 类，不可被普通 ignore 绕过）
-`.env`、`.env.*`（仅豁免 `.env.example` / `.env.template` / `.env.sample`）、`*.local.json`、`*.pem`、`*.key`、`*.p12`、`*.pfx`、`id_rsa*`、`id_ed25519*`、`credentials*.json`、`*secret*.json`。
+### 1. 敏感文件名硬护栏（11 类，大小写不敏感，不可被普通 ignore 绕过）
+`.env`、`.env.*`（仅豁免 `.env.example` / `.env.template` / `.env.sample`）、`*.local.json`、`*.pem`、`*.key`、`*.p12`、`*.pfx`、`id_rsa*`、`id_ed25519*`、`*credential*.json`、`*secret*.json`。
 
-### 2. 7 类零密钥内容正则（任一命中即 `FAIL`）
+### 2. 8 类零密钥内容正则（任一命中即 `FAIL`）
 1. **Google API Key**：`AIza[0-9A-Za-z\-_]{35}`
 2. **OpenAI / Anthropic 风格 Key**：`\bsk-(?:proj-|ant-)?[0-9A-Za-z\-_]{20,}`
 3. **GitHub PAT**：`\b(?:ghp_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,})`
 4. **Slack Token**：`\bxox[baprs]-[0-9A-Za-z\-]{10,}`
-5. **Bearer Token**：`Bearer\s+[0-9A-Za-z\-_\.]{20,}`
-6. **AWS Access Key ID**：`\bAKIA[0-9A-Z]{16}\b`
-7. **PEM 私钥头**：`-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----`
+5. **Bearer Token**（大小写不敏感）：`(?i)\bBearer\s+[0-9A-Za-z\-_\.]{20,}`
+6. **AWS Access Key ID**：`\b(?:AKIA|ASIA)[0-9A-Z]{16}\b`
+7. **PEM 私钥头**：`-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----`
+8. **URL 内嵌凭据**：`\b[A-Za-z][A-Za-z0-9+.-]*://[^/\s:@"?#]+:[^/\s@"?#]+@[^\s"]+`
 
 ### 3. 公开仓库额外脱敏红线（如面向公开发布）
-扫描确认零泄露：① 本机用户绝对路径（如 `/Users/<name>/`、`/home/<name>/`、`C:\Users\`、云盘挂载路径）；② 个人真实邮箱、内部账号或私有工单/仓名；③ 个人领域私密配置或特定私用插件硬绑定。
+扫描确认零泄露：① 本机用户绝对路径（如 `/Users/<name>/`、`/home/<name>/`、`C:\Users\`、云盘挂载路径）及**指向本机凭据文件/目录的路径**（如 `.ssh/`、`.aws/`、`.gnupg/`、`id_rsa`、`*credential*.json` 等，防规则或 MCP 配置漏出凭据路径）；② 个人真实邮箱、内部账号或私有工单/仓名；③ 个人领域私密配置或特定私用插件硬绑定。
 
 ---
 
@@ -60,13 +61,13 @@
 如果你用单独的 Git 仓库作为声明式配置 `Source of Truth`，再同步到本机运行态配置目录，建议按以下 5 步安全护栏组织同步流（无论用手工命令还是 Agent 生成的轻量脚本）：
 
 1. **`status`（只读盘点）**：对比 `NEW` / `IN_SYNC` / `MODIFIED` 与未纳管文件，显式绕开受保护的运行态目录（认证缓存、数据库、日志等）。
-2. **`audit`（静态门禁）**：同时支持检查源端与运行态；提供严格模式（将 `WARN` 升级为阻断），任一 `FAIL` 返回非零退出码。
+2. **`audit`（静态门禁）**：同时支持检查源端与运行态；源端与纳管写入路径**拒收符号链接及非普通文件**（防路径逃逸或误改仓外文件）；提供严格模式（将 `WARN` 升级为阻断），任一 `FAIL` 返回非零退出码。
 3. **`diff`（变更预览）**：只读输出 unified diff（二进制仅列字节变化），不修改任何文件。
 4. **`apply`（安全落盘）**：
    - **前置强制门禁**：自动先跑源端 `audit`，任一 `FAIL` 立即中止；
-   - **先备份再原子写**：先写带逐文件 SHA-256 与符号链接清单的 `pre-apply` 备份，再用“同目录临时文件 + `fsync` + 原子重命名”替换目标；
+   - **强制备份、落盘自验与原子写**：**强制前置备份（不提供 `--no-backup` 类跳过备份的逃生开关）**，写出带逐文件 SHA-256 与符号链接清单的 `pre-apply` 备份后**立即自验 SHA-256 清单（含反扫拒绝未登记多余文件）**；写入前先检查目标路径的**符号链接祖先与文件/目录类型冲突**，再用“同目录临时文件 + `fsync` + 原子重命名”落盘；
    - **防误删双保险**：默认不删除运行态未纳管文件（须显式传清理开关），且当源端对应目录为空时默认拒绝自动清空目标目录。
-5. **`restore`（可靠回滚）**：先校验备份清单 SHA-256，默认以 `--dry-run` 预演，跳过运行态受保护路径，正式恢复前再落一份 `pre-restore` 备份。
+5. **`restore`（可靠回滚）**：采用**非删除式回滚**（仅按快照覆盖存在且有差异的条目，不误删快照之后新建的运行态文件）；先校验备份清单 SHA-256，默认以 `--dry-run` 预演，跳过运行态受保护路径，正式恢复前再落一份 `pre-restore` 备份并同样落盘即自验。
 
 ---
 
@@ -78,11 +79,12 @@ find . -maxdepth 3 \( -name "AGENTS.md" -o -name "CLAUDE.md" -o -path "*/rules/*
 
 # 2. 全仓文本零密钥扫描（跳过 .git 与 .scratch）
 rg -n -e 'AIza[0-9A-Za-z_-]{35}' \
-      -e '\bsk-(proj-|ant-)?[0-9A-Za-z_-]{20,}' \
-      -e '\b(ghp_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,})' \
+      -e '\bsk-(?:proj-|ant-)?[0-9A-Za-z_-]{20,}' \
+      -e '\b(?:ghp_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,})' \
       -e '\bxox[baprs]-[0-9A-Za-z-]{10,}' \
-      -e 'Bearer\s+[0-9A-Za-z_.-]{20,}' \
-      -e '\bAKIA[0-9A-Z]{16}\b' \
-      -e '-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----' \
+      -e '(?i)\bBearer\s+[0-9A-Za-z_.-]{20,}' \
+      -e '\b(?:AKIA|ASIA)[0-9A-Z]{16}\b' \
+      -e '-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----' \
+      -e '\b[A-Za-z][A-Za-z0-9+.-]*://[^/\s:@"?#]+:[^/\s@"?#]+@[^\s"]+' \
       --glob '!.git/**' --glob '!.scratch/**' .
 ```

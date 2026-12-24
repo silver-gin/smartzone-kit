@@ -169,7 +169,7 @@ Every document follows **Counter-Intuitive Root Cause → Hard Invariants → Mi
 - **Calibration**: [3+1 Role Slots & Formula](calibration/role-slots-and-formula.md) · [4-Probe Protocol](calibration/four-probes-protocol.md) · [Cross-Harness Mapping & No-Subagent Fallback](calibration/harness-mapping.md) · [First Measured Reference Profile (Antigravity × Gemini 4, 2026-12)](calibration/profiles/agy-gemini4-2026-12.md).
 - **Lightweight Recipes** (invariants & checklists only — your agent implements natively in your repo's language):
   - [repomap-spec.md](recipes/repomap-spec.md) — Deterministic `REPO_MAP <= 12 KB` layered budget & 4-level graceful degradation.
-  - [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md) — Static `Waterline`, frontmatter validity & 7-class zero-secret regex checklist.
+  - [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md) — Static `Waterline`, frontmatter validity & 8-class zero-secret regex checklist.
   - [external-skills-interop.md](recipes/external-skills-interop.md) — Orthogonal coexistence with external Layer 2 skills (TDD, Spec, Code Review, etc.).
   - [multi-agent-primitives.md](recipes/multi-agent-primitives.md) — Coupling-first routing, Wave 0 frozen contracts, clean-room verification & `Verification L0–L3` anti-downgrade ladder.
   - [overflow-offload-case.md](recipes/overflow-offload-case.md) — Strictly optional `Orchestration L2` stateless leaf worker (`Overflow-Offload`) reference architecture.
@@ -190,7 +190,7 @@ Every document follows **Counter-Intuitive Root Cause → Hard Invariants → Mi
 - **Will this overwrite my existing `AGENTS.md` / `CLAUDE.md` or skills?**
   No. `ADOPT.md` enforces `Audit-Before-Edit`: read-only scan → 5-column report + minimal diff → hard stop until you approve. Existing Layer 2 skill bodies are never modified.
 - **Can the audit leak my API keys or MCP credentials?**
-  `ADOPT.md` forbids reading raw plaintext `env`/`headers`/`args` fields in MCP JSON files (redacted metadata sampling only) and re-verifies with 7 zero-secret regex patterns from [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md).
+  `ADOPT.md` forbids reading raw plaintext `env`/`headers`/`args` fields in MCP JSON files (redacted metadata sampling only) and re-verifies with 8 zero-secret regex patterns from [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md).
 - **Why does static `Waterline` say `<= 2 KB` / `<= 4 KB` while this README is larger?**
   `Waterline` limits the rule files injected into system prompts on every session. This repo is an on-demand reference blueprint; only the **8–12 line (~1 KB)** baseline lands in your active rules.
 - **I don't use Antigravity — can I still try it or contribute a calibration profile?**

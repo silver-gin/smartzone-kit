@@ -183,7 +183,7 @@ git clone --depth 1 https://github.com/silver-gin/smartzone-kit.git /tmp/smartzo
 - **校准层**：[3+1 角色槽位与公式](calibration/role-slots-and-formula.md) · [4 项标准微探针协议](calibration/four-probes-protocol.md) · [跨宿主概念映射与无子代理降级](calibration/harness-mapping.md) · [首张脱敏实测参考卡（Antigravity × Gemini 4, 2026-12）](calibration/profiles/agy-gemini4-2026-12.md)。
 - **轻量配方**（只给不变式与检查清单，由你的 Agent 按仓库语言现场落地，不塞跨语言脚本）：
   - [repomap-spec.md](recipes/repomap-spec.md) — 确定性 `REPO_MAP`（仓库结构地图，`<= 12 KB`）分层预算与四级降级规格（适合中大型代码仓）。
-  - [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md) — 静态水位线、`Frontmatter`（规则文件头元信息）与 7 类零密钥正则检查清单。
+  - [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md) — 静态水位线、`Frontmatter`（规则文件头元信息）与 8 类零密钥正则检查清单。
   - [external-skills-interop.md](recipes/external-skills-interop.md) — 与既有 Layer 2 外部工程技能（TDD 测试驱动 / Spec 规格 / Code Review 代码审查等）正交共存指南。
   - [multi-agent-primitives.md](recipes/multi-agent-primitives.md) — 耦合度优先路由、`W0` 冻结契约（第 0 波先锁公共接口）、洁净室验证与 `验证 L0–L3` 防降级阶梯。
   - [overflow-offload-case.md](recipes/overflow-offload-case.md) — 严格可选的 `调度 L2` 无状态叶节点卸载（`Overflow-Offload` 超载卸载）参考架构。
@@ -204,7 +204,7 @@ git clone --depth 1 https://github.com/silver-gin/smartzone-kit.git /tmp/smartzo
 - **会覆盖我现有的 `AGENTS.md` / `CLAUDE.md` 或第三方技能吗？**
   不会。`ADOPT.md` 的硬契约要求先只读体检再输出五栏报告和最小 Diff，**未经你明确批准严禁写盘**；既有 Layer 2 工程技能正文保持原样不动，仅按需在底线中建立引用衔接。
 - **让 Agent 扫描配置时，会泄露我的 `API Key`（接口密钥）或 MCP（外部工具）凭据吗？**
-  `ADOPT.md` 强制要求脱敏元数据抽样：检查 `mcp_config.json` 等文件时严禁全文直读明文 `env`（环境变量）/`headers`（请求头）/`args`（启动参数），仅提取服务名称与传输类型，并在写入前后用 [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md) 跑 7 类零密钥正则复验。
+  `ADOPT.md` 强制要求脱敏元数据抽样：检查 `mcp_config.json` 等文件时严禁全文直读明文 `env`（环境变量）/`headers`（请求头）/`args`（启动参数），仅提取服务名称与传输类型，并在写入前后用 [waterline-audit-checklist.md](recipes/waterline-audit-checklist.md) 跑 8 类零密钥正则复验。
 - **为什么说静态规则要控制在 `<= 2 KB` / `<= 4 KB`，而本仓 README 本身不止 2 KB？**
   静态 `Waterline`（水位线）约束的是**每次对话都会注入系统提示词的入口或规则文件**。本仓库文档是按需查阅的参考蓝图，融合后真正落进你配置的底线正文只有 **8–12 行（约 1 KB）**。
 - **我用的不是 Antigravity，也能试用或贡献校准卡吗？**
