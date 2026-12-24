@@ -14,7 +14,7 @@
 | **按需规则（`<= 4 KB`）** | `rules/*.md`（支持 `trigger: model_decision` 按需触发） | `.claude/rules/` 或按路径/任务作用域加载的规则文件 | 按目录层级的局部 `AGENTS.md` 或显式引用的规则文档 |
 | **按需流程技能（Layer 2）** | `skills/<name>/SKILL.md`（高开销项支持 `disable-model-invocation: true`） | 自定义 Skills / Slash Commands（`.claude/commands/` 或 skills 目录） | 技能/自定义指令文档（按宿主当前支持的显式触发机制） |
 | **只读子代理（`Read-Scout` / `Deep-Auditor`）** | `invoke_subagent(TypeName="research", Model=...)` 或结构化并行工作流 | Subagent / Task 工具（隔离上下文只读探索与独立审查） | 独立子任务/只读代理进程（若某运行模式不支持子代理，见下方单会话退化策略） |
-| **结构化 `调度 L1` 并行/流水线** | `run_workflow`（`parallel` / `pipeline` + 临时工作区回传补丁） | 多代理任务编排或受控 worktree 并行切片 | 多工作树 / 并行任务切片（严守 `Touch Scope` 互斥） |
+| **结构化 `调度 L1` 并行/流水线** | 确定性批处理优先 `run_workflow`（`parallel` / `pipeline` + 临时工作区回传补丁）；确需代理间动态协商时按需用 `/swarm`（注意按角色指定异构模型，防全员默认继承重模型放大配额消耗） | 多代理任务编排或受控 worktree 并行切片 | 多工作树 / 并行任务切片（严守 `Touch Scope` 互斥） |
 | **会话压缩与重置** | `/compact`、`/clear`、旁路快问 `/btw` | `/compact`、`/clear` | 新建会话或宿主提供的上下文压缩命令 |
 | **工具卫生（惰性加载与落盘）** | 惰性加载 MCP Schema + 超落盘阈值自动落盘（2026-12 实测 `> 10 KiB`） | 优先字段可控 CLI 与按需工具；大输出重定向落盘后分片读取 | 优先字段可控 CLI；大输出写临时文件用局部检索消费 |
 | **本地 `Calibration Profile`** | 单点独立文件或配置目录中引用的校准卡（不写入插件 always-on 规则） | 仓内或用户配置目录中的独立 Markdown 校准卡（由 `CLAUDE.md` 指向） | 仓内或用户配置目录中的独立 Markdown 校准卡（由 `AGENTS.md` 指向） |

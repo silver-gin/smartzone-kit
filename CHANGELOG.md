@@ -8,12 +8,14 @@
 
 ## [Unreleased]
 
-安全加固补充（仅更新 `recipes/` 规范与 `README` 正则数量口径，保持 `ADOPT.md` 10 行 Layer 1 基线与 `core/` 逐字节不变）：
+安全加固与隔离工作区细化补充（仅更新 `recipes/`、`calibration/harness-mapping.md` 与 `README` 口径，保持 `ADOPT.md` 10 行 Layer 1 基线与 `core/` 逐字节不变）：
 
 ### Changed
 - **`recipes/waterline-audit-checklist.md`**：敏感文件名硬护栏将 `credentials*.json` 放宽为 `*credential*.json` 并明确大小写不敏感；零密钥内容正则升级为 8 类（`Bearer` 大小写不敏感、`AWS` 兼容 `ASIA` 临时密钥、`PEM` 兼容无空格私钥头、新增 URL 内嵌凭据，同步 §5 原生 `rg` 自检样例）；公开脱敏红线补充指向本机凭据文件/目录的路径；同步安全闭环强化 `audit` 拒收符号链接/非普通文件、`apply` 强制前置备份（不提供 `--no-backup` 逃生开关）+ 落盘 SHA-256 清单反扫自验 + 写前祖先符号链接/类型冲突检查、`restore` 非删除式回滚与 `pre-restore` 落盘自验。
 - **`recipes/repomap-spec.md`**：7 级短路过滤链加固 `unsafe_path`（绝对路径/反斜杠/盘符/NUL）、`secret_filename` 大小写不敏感、体积上限改为先按元数据检查再读文件内容，并同步引用 8 类零密钥正则。
 - **`recipes/overflow-offload-case.md`**：补充单写者状态台账与消费端游标损坏时 fail-closed 停机告警不变量（台账保留 `.corrupt` 现场且禁静默重置或覆盖终态工单；游标禁静默清零导致历史产物重放）。
+- **`recipes/multi-agent-primitives.md`**：补充隔离工作区（worktree / clone）防“被 `.gitignore` 忽略依赖缺失与复用主仓可编辑环境导致假阳性测试”护栏，明确须在预检/入场阶段离线重建或显式绑定当前工作区源码路径，且销毁前先回传补丁或分支。
+- **`calibration/harness-mapping.md`**：AGY 宿主的 `调度 L1` 映射细化为“确定性批处理优先 `run_workflow`，确需动态协商时按需 `/swarm`”，并提示按角色指定异构模型防止全员默认继承重模型放大配额消耗。
 - **`README.md` / `README.zh-CN.md`**：同步零密钥正则数量口径至 8 类。
 
 ---
