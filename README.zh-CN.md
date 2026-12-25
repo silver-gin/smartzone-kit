@@ -93,27 +93,27 @@ git clone --depth 1 https://github.com/silver-gin/smartzone-kit.git /tmp/smartzo
 ## Layer 1 运行底线
 - **预算**：入口 `<= 2 KB`、单规则 `<= 4 KB`；有效上下文 `<= min(50%可用, 压缩线-余量)`；工单间 `/clear`。
 - **缓存**：单会话锁定主推理 `Main-Reasoner`；小任务或过缓存存活期 `TTL`（`>= 10-15m`）换新窗。
-- **侦察**：中大型多文档/扫仓与大落盘交只读侦察 `Read-Scout`（`<只读子代理>`，仅回 `file:line` 文件行号）。
+- **侦察**：中大型多文档/扫仓与大落盘交只读侦察 `Read-Scout`（`<只读子代理>`，返 `路径+符号/章节` 摘要）。
 - **深审**：跨模块不变量/锁/状态机审计交深度审计 `Deep-Auditor`（`<深度子代理>`）。
 - **路由**：强耦合或 `< 5` 文件留 `调度 L0`（存疑取低阶）；升 `调度 L1` 先划互斥写边界 `Touch Scope`。
 - **审查**：关键改动后开洁净上下文做规范+需求盲审（`<审查技能>`）；事实高于旧文档。
 - **卫生**：盲审禁黑盒记忆；Git 规则唯一事实源；可控命令行 `CLI` 优于 `MCP`；外部产物首轮只读验收。
 - **校准**：经校准卡（`<路径|pending>`）绑定槽位；换模或过期按 4 项微探针重校。
-<!-- smartzone-kit: repo=https://github.com/silver-gin/smartzone-kit | ref=v0.1.1 | profile=pending -->
+<!-- smartzone-kit: repo=https://github.com/silver-gin/smartzone-kit | ref=v0.2.0 | profile=pending -->
 ```
 
-**英文精简原版（与 `ADOPT.md` 第 3 步同源；原模板占位 `1022 B`，填入完整仓址后 `1049 B`）**：
+**英文精简原版（与 `ADOPT.md` 第 3 步同源；原模板占位 `1024 B`，填入完整仓址后 `1051 B`）**：
 ```markdown
 ## Layer 1 Baseline
 - **Budget**: Entry `<= 2 KB`, rule `<= 4 KB`; Smart Zone `<= min(50% usable, compact_line - margin)`; `/clear` per task.
 - **Cache**: Lock `Main-Reasoner` tier/session; new session for small tasks or post-TTL waits (`>= 10-15m`).
-- **Scout**: Offload sizable multi-doc/scans & large/spilled outputs to `Read-Scout` (`<subagent>`, `file:line`).
+- **Scout**: Offload sizable multi-doc/scans & large/spilled outputs to `Read-Scout` (`<subagent>`, `path+symbol`).
 - **Auditor**: Delegate cross-module invariant/lock/state audits to `Deep-Auditor` (`<subagent>`).
 - **Routing**: Coupled or `< 5`-file edits in Orchestration `L0` (prefer lower); mutex `Touch Scope` before Orchestration `L1`.
 - **Review**: Fresh clean-context Standards+Spec review (`<review-skill>`) after key edits; `Fact-Overrides-ADR`.
 - **Hygiene**: No black-box memory in blind reviews; Git rule SoT; bounded CLI > MCP; verify external outputs read-only.
 - **Profile**: Bind slots via Calibration Profile (`<path|pending>`); recalibrate via 4 probes on model switch/expiry.
-<!-- smartzone-kit: repo=https://github.com/silver-gin/smartzone-kit | ref=v0.1.1 | profile=pending -->
+<!-- smartzone-kit: repo=https://github.com/silver-gin/smartzone-kit | ref=v0.2.0 | profile=pending -->
 ```
 
 </details>
@@ -127,7 +127,7 @@ git clone --depth 1 https://github.com/silver-gin/smartzone-kit.git /tmp/smartzo
 | 常见直觉与症状 | 反直觉根因 | Layer 1（底层运行纪律）处方 | 深入阅读 |
 | :--- | :--- | :--- | :--- |
 | **1. “规划用高思考档，写代码切低档省钱”**<br>结果越切越慢、Token 反而翻倍；改完规则继续聊也变慢 | 隐式 KV 缓存（键值前缀缓存）常将思考档位编入前缀首位，切档即冷启动并双倍重算；此外**会话中途改全局规则/技能或重载 MCP 工具也会在下一轮即刻触发 `0%` 全量冷重算** | **单会话锁定固定档位**保缓存；小任务、长静置或**高水位改全局规则/重载 MCP 后直接换新窗** | [02-kv-cache-and-subagent-slicing.md](core/02-kv-cache-and-subagent-slicing.md) |
-| **2. “模型有百万窗口，直接塞完多文件再问”**<br>结果后半程遗忘约束，编码单里还是整文件乱读 | 标称窗口 ≠ 多轮编码有效区，噪杂轨迹触发 `Context Rot`（上下文腐化）；单代理自输出（思考链 + 大编辑载荷）占净增长 `~35%–40%`；旗舰模型存在懒委派与“待改目标幻觉” | 严守 `Waterline` 与 `Smart Zone`，坚持**单上下文至多 1 张重型单**；按三类读取分流（重改核心直读；局部微调配角/大测试禁全量直读；纯只读多文档与大落盘强制派 `Read-Scout`） | [01-waterline-and-smartzone.md](core/01-waterline-and-smartzone.md) · [02-kv-cache-and-subagent-slicing.md](core/02-kv-cache-and-subagent-slicing.md) |
+| **2. “模型有百万窗口，直接塞完多文件再问”**<br>结果后半程遗忘约束，编码单里还是整文件乱读或反复重读补行号 | 标称窗口 ≠ 多轮编码有效区，噪杂轨迹触发 `Context Rot`（上下文腐化）；单代理自输出（思考链 + 大编辑载荷）占净增长 `~35%–40%`；旗舰模型存在懒委派与“待改目标幻觉”，且在无行号读工具下强索 `file:line` 会诱发多轮重读税或心算偏移 | 严守 `Waterline` 与 `Smart Zone`，坚持**单上下文至多 1 张重型单**；按三类读取分工（重改核心直读原文；局部微调配角/大测试先 `rg -n` 再区间读；`Read-Scout`/`Deep-Auditor` 默认直读返 `路径+符号/章节`，仅显式逐行取证时首步单遍 `nl -ba`/`rg -n`） | [01-waterline-and-smartzone.md](core/01-waterline-and-smartzone.md) · [02-kv-cache-and-subagent-slicing.md](core/02-kv-cache-and-subagent-slicing.md) |
 | **3. “打开平台长期记忆，让 AI 越用越懂我”**<br>结果做代码盲审或调研时总顺着我的错觉附和 | 实证研究（`PersistBench` 长期记忆基准）表明，极短黑盒记忆即可引发高跨领域泄漏与近乎必然的迎合偏差 | 盲审/调研/卸载端**关闭黑盒记忆**；规则 `Source of Truth`（单一事实源）留 Git，仅按任务动态内联 10–30 行片段 | [05-memory-and-tool-hygiene.md](core/05-memory-and-tool-hygiene.md) |
 | **4. “小改也开多代理，或长耗时任务后唤醒旧会话”**<br>结果简单修改反而变慢，多代理互相撞文件，长等待后回复又慢又偏 | 小任务编排开销高于收益；共享消息板广播源码会让多路自输出交叉撑爆窗口；隐式缓存 `TTL` 呈概率衰减（经验线 `>= 10–15 分钟`），原位唤醒易撞 `Cache Miss`（缓存全量失效） | `< 5` 文件强耦合留 **`调度 L0`**；升 **`调度 L1`** 须互斥 `Touch Scope`、单 `worker`（工作代理）限 1 重单且严守 `Pass-by-Reference`（仅传路径与短结论）；长任务回流**新开洁净会话** | [03-orchestration-l0-l1.md](core/03-orchestration-l0-l1.md) |
 | **5. “装 3 个插件就怕爆上下文，或再装压缩 MCP 救场”**<br>结果加层反而增加延迟与信息失真 | 支持惰性加载与大输出落盘的平台闲置扩展税极低；真正吞预算的是主会话连读大文件与无界全量 MCP（外部工具协议）输出 | 优先惰性加载扩展与字段可控 **CLI（命令行工具）**；超落盘阈值大输出交只读子代理消化；先观测瓶颈再添层 | [05-memory-and-tool-hygiene.md](core/05-memory-and-tool-hygiene.md) |
@@ -153,8 +153,8 @@ git clone --depth 1 https://github.com/silver-gin/smartzone-kit.git /tmp/smartzo
 
 ## 接入之后怎么维护、升级与卸载？
 
-- **换模型 / 标定专属校准卡（按需）**：把 [four-probes-protocol.md](calibration/four-probes-protocol.md) 交给 Agent，执行 4 项轻量微探针（缓存前缀与变动失效、懒委派与待改目标幻觉、别名与子代理分界、真实窗口），生成一份约 20 行的本地 `calibration-profile.md`（校准卡）并刷新底线末尾的 `profile=` 字段。
-- **拉取上游增量升级（零后台 `Cron` 定时任务）**：以后想检查更新时，让 Agent 读取你底线末尾的单行 `Provenance Stamp`（溯源戳，如 `ref=v0.1.1`），对照本仓 [CHANGELOG.md](CHANGELOG.md) 生成精准增量 Diff 并清理已废弃旧条款，经你确认后落盘。
+- **换模型 / 标定专属校准卡（按需）**：把 [four-probes-protocol.md](calibration/four-probes-protocol.md) 交给 Agent，前置核验宿主读/改工具契约（`tool_semantics`）并执行 4 项轻量微探针（缓存前缀与变动失效、懒委派与待改目标幻觉、别名与子代理分界、真实窗口），生成本地 `calibration-profile.md`（校准卡）并刷新底线末尾的 `profile=` 字段。
+- **拉取上游增量升级（零后台 `Cron` 定时任务）**：以后想检查更新时，让 Agent 读取你底线末尾的单行 `Provenance Stamp`（溯源戳，如 `ref=v0.2.0`），对照本仓 [CHANGELOG.md](CHANGELOG.md) 生成精准增量 Diff 并清理已废弃旧条款，经你确认后落盘。
 - **实战踩坑双向反哺**：若在真实项目中遇到违背旧规则的新证据（`Fact-Overrides-ADR` 事实高于旧文档），可按 [ADOPT.md](ADOPT.md) 第三节让 Agent 一次产出本机最小修订 Diff 与脱敏上游建议草案。
 - **彻底卸载 / 一键回退**：由于零插件、零常驻脚本，只需执行 `git revert`（撤销当次融合提交），或删去新增的 8–12 行规则区块（以及可选的本地校准卡），即可 100% 复原。
 - **可选本地捷径命名建议**：如你习惯为高频动作建斜杠命令或本地脚本，推荐使用防撞前缀 **`sz-*`**（`sz-adopt` 融合 / `sz-calibrate` 校准 / `sz-audit` 审计 / `sz-repomap` 仓库地图）——完全可选，Agent 默认不创建任何捷径文件。
@@ -174,7 +174,7 @@ git clone --depth 1 https://github.com/silver-gin/smartzone-kit.git /tmp/smartzo
 ### 第二层：Layer 1 核心方法论（`core/`，想弄懂底层原理时读）
 每篇均采用“**反直觉根因 → 硬不变式 → 最小样例 → 失效触发器**”四段式结构，永不硬编码模型名或绝对 Token 数：
 1. [01-waterline-and-smartzone.md](core/01-waterline-and-smartzone.md) — 静态水位线（入口 `<= 2 KB`、单规则 `<= 4 KB`）、动态有效上下文区间、单代理 `~35%–40%` 自输出累积与单上下文一重单红线。
-2. [02-kv-cache-and-subagent-slicing.md](core/02-kv-cache-and-subagent-slicing.md) — KV 缓存（键值前缀缓存）拓扑、单会话固定档位、前缀变动即刻 `0%` 冷重算、概率型 TTL（缓存存活期）与 `Read-Scout`（只读侦察）/ `Deep-Auditor`（深度审计）三类读取边界。
+2. [02-kv-cache-and-subagent-slicing.md](core/02-kv-cache-and-subagent-slicing.md) — KV 缓存（键值前缀缓存）拓扑、单会话固定档位、前缀变动即刻 `0%` 冷重算、概率型 TTL（缓存存活期）与三类读取分工（`rg -n`、子代理默认 `路径+符号/章节`、显式逐行单遍特例）。
 3. [03-orchestration-l0-l1.md](core/03-orchestration-l0-l1.md) — `调度 L0` / `调度 L1` 边界、`Touch Scope`（写边界范围）互斥、单 worker 限载、共享通道 `Pass-by-Reference`（按引用传递）与洁净上下文双轴盲审。
 4. [04-anti-rot-knowledge.md](core/04-anti-rot-knowledge.md) — `Source of Truth`（单一事实源）分离、边讨论边热落盘与 `Fact-Overrides-ADR`（事实高于旧文档）。
 5. [05-memory-and-tool-hygiene.md](core/05-memory-and-tool-hygiene.md) — 反黑盒记忆污染、工具卫生与不可信外部产物首轮只读护栏。

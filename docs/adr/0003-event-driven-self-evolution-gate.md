@@ -5,7 +5,7 @@ date: 2026-12-22
 
 # ADR-0003: 三挡事件驱动 Self-Evolution Gate（零后台 Cron）
 
-`smartzone-kit` 融合进用户工作区后的所有后续演进，均遵循事件驱动的三挡 `Self-Evolution Gate`——① 失活哨兵（检测未登记新模型、超复审期或异常掉缓）、② 实战摩擦双向反哺（触发 `Fact-Overrides-ADR` 时一句话同时起草本机最小修订 Diff 与上游脱敏泛化提案）、③ 上游拉取式增量升级（按 `Provenance Stamp` 比对 `CHANGELOG` 产出增量 Diff 并清理废弃条款）——**严禁后台定时静默修改规则，任何落盘必须经过 `Waterline` 校验与人类一键确认**。
+`smartzone-kit` 融合进用户工作区后的所有后续演进，均遵循事件驱动的三挡 `Self-Evolution Gate`——① 失活哨兵（检测未登记新模型、超复审期、宿主工具契约变更或异常掉缓）、② 实战摩擦双向反哺（触发 `Fact-Overrides-ADR` 时一句话同时起草本机最小修订 Diff 与上游脱敏泛化提案）、③ 上游拉取式增量升级（按 `Provenance Stamp` 比对 `CHANGELOG` 产出增量 Diff 并清理废弃条款）——**严禁后台定时静默修改规则，任何落盘必须经过 `Waterline` 校验与人类一键确认**。
 
 ## Considered Options
 

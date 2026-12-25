@@ -5,7 +5,7 @@ date: 2026-12-22
 
 # ADR-0002: 3+1 Role Slot 解耦与 4 项微探针校准协议
 
-`smartzone-kit` 核心方法论层严禁硬编码具体模型名称、思考档位代号或绝对 Token 窗口数，而是统一抽象为 3+1 `Role Slot`（`Main-Reasoner`、`Read-Scout`、`Deep-Auditor` 与可选 `Overflow-Offload`）及通用 `Smart Zone` 公式 `min(50% × 实际可用窗口, 自动压缩线 - 安全余量)`。所有绑定特定“宿主 × 模型世代 × 实测日期”的映射、禁用下限与数值阈值均隔离至可热替换的 `Calibration Profile`，并由 4 项标准微探针（`Calibration Protocol`）实测标定。
+`smartzone-kit` 核心方法论层严禁硬编码具体模型名称、思考档位代号或绝对 Token 窗口数，而是统一抽象为 3+1 `Role Slot`（`Main-Reasoner`、`Read-Scout`、`Deep-Auditor` 与可选 `Overflow-Offload`）及通用 `Smart Zone` 公式 `min(50% × 实际可用窗口, 自动压缩线 - 安全余量)`。所有绑定特定“宿主 × 模型世代 × 实测日期”的映射、宿主读/改工具契约（`tool_semantics`）、禁用下限与数值阈值均隔离至可热替换的 `Calibration Profile`，并由 4 项标准微探针（`Calibration Protocol`）实测标定。
 
 ## Considered Options
 
@@ -23,4 +23,4 @@ date: 2026-12-22
 ## Assumptions & Revisit Triggers
 
 - **成立前提**：不同推理档位与子代理模型之间仍存在显著的 KV 缓存隔离、延迟/配额差异与跨模块审查漏报分界；厂商标称窗口仍普遍高于多轮 Agent 编码的真实退化拐点。
-- **复审触发器**：① 若主流平台普遍实现跨模型/跨思考档共享 KV 前缀缓存，则重审“单会话锁死固定档位”不变式；② 若旗舰模型在多轮噪杂长轨迹中消除 Context Rot 且能稳定自发分片阅读，则简化 `Read-Scout` 强制委派条款；③ 若 4 项微探针中某一项在新世代平台上长期恒为无差异结果，则精简或替换该探针并发布新版 `Calibration Protocol`。
+- **复审触发器**：① 若主流平台普遍实现跨模型/跨思考档共享 KV 前缀缓存，则重审“单会话锁死固定档位”不变式；② 若旗舰模型在多轮噪杂长轨迹中消除 Context Rot 且能稳定自发分片阅读，则简化 `Read-Scout` 强制委派条款；③ 若 4 项微探针中某一项在新世代平台上长期恒为无差异结果，则精简或替换该探针并发布新版 `Calibration Protocol`；④ 若宿主变更读/改文件工具契约（如读工具增删行号前缀或变更编辑匹配方式），则即时核验并刷新 `Calibration Profile` 中的 `tool_semantics` 与读取分工。

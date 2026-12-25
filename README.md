@@ -85,7 +85,7 @@ If your agent can reliably fetch multiple raw files from GitHub:
 Want to see exactly what gets added before running an audit? Expand the canonical 10-line baseline (~1 KB, from [ADOPT.md](ADOPT.md) Step 3; see [README.zh-CN.md](README.zh-CN.md) for the Chinese equivalent):
 
 <details>
-<summary>Expand: Canonical 10-Line Layer 1 Baseline (leaves &gt;50% room in a <code>&lt;= 2 KB</code> entry file)</summary>
+<summary>Expand: Canonical 10-Line Layer 1 Baseline (~1 KB, leaves ~50% room in a <code>&lt;= 2 KB</code> entry file)</summary>
 
 Replace `<subagent>` (your host's read-only subagent primitive), `<review-skill>` (existing review skill, if any), and `<path|pending>`, keeping your entry file `<= 2 KB` (or on-demand rule `<= 4 KB`):
 
@@ -93,13 +93,13 @@ Replace `<subagent>` (your host's read-only subagent primitive), `<review-skill>
 ## Layer 1 Baseline
 - **Budget**: Entry `<= 2 KB`, rule `<= 4 KB`; Smart Zone `<= min(50% usable, compact_line - margin)`; `/clear` per task.
 - **Cache**: Lock `Main-Reasoner` tier/session; new session for small tasks or post-TTL waits (`>= 10-15m`).
-- **Scout**: Offload sizable multi-doc/scans & large/spilled outputs to `Read-Scout` (`<subagent>`, `file:line`).
+- **Scout**: Offload sizable multi-doc/scans & large/spilled outputs to `Read-Scout` (`<subagent>`, `path+symbol`).
 - **Auditor**: Delegate cross-module invariant/lock/state audits to `Deep-Auditor` (`<subagent>`).
 - **Routing**: Coupled or `< 5`-file edits in Orchestration `L0` (prefer lower); mutex `Touch Scope` before Orchestration `L1`.
 - **Review**: Fresh clean-context Standards+Spec review (`<review-skill>`) after key edits; `Fact-Overrides-ADR`.
 - **Hygiene**: No black-box memory in blind reviews; Git rule SoT; bounded CLI > MCP; verify external outputs read-only.
 - **Profile**: Bind slots via Calibration Profile (`<path|pending>`); recalibrate via 4 probes on model switch/expiry.
-<!-- smartzone-kit: repo=https://github.com/silver-gin/smartzone-kit | ref=v0.1.1 | profile=pending -->
+<!-- smartzone-kit: repo=https://github.com/silver-gin/smartzone-kit | ref=v0.2.0 | profile=pending -->
 ```
 
 </details>
@@ -113,7 +113,7 @@ No need to read the whole repo first — match your symptoms to their counter-in
 | Common Intuition & Symptom | Counter-Intuitive Root Cause | Layer 1 Prescription | Deep Dive |
 | :--- | :--- | :--- | :--- |
 | **1. "Plan on high reasoning, drop to low tier to save money"**<br>Ends up slower and burns ~2x tokens; continuing after rule/MCP edits also stalls | Implicit KV caches often bucket by model & reasoning tier in the prefix (toggling cold-starts and recomputes twice); **updating global rules/skills or hot-reloading MCP tools mid-session also triggers immediate `0%` cold recompute on the next turn** | **Lock one reasoning tier per session**; open a **fresh session** for small tasks, post-TTL waits, or immediately after editing global rules / reloading MCPs in high-context chats | [02-kv-cache-and-subagent-slicing.md](core/02-kv-cache-and-subagent-slicing.md) |
-| **2. "1M context window — just dump everything in"**<br>Forgets constraints late in chat; coding handoffs still trigger full-file dumps | Nominal window ≠ effective multi-turn `Smart Zone` (`Context Rot` + tail latency); per-agent self-output (thinking + edit payloads) takes `~35%–40%` of net growth; flagship models exhibit lazy delegation & **"edit-target illusion"** on minor-edit support/test files | Enforce static `Waterline` & dynamic `Smart Zone`; keep **at most 1 heavy ticket per agent context**; apply the 3-way read split (direct read for heavy-rewrite core; ranged `grep -n` or `Read-Scout` anchors for narrow-edit large files/tests; parallel `Read-Scout` for pure multi-doc/spilled outputs) | [01-waterline-and-smartzone.md](core/01-waterline-and-smartzone.md) · [02-kv-cache-and-subagent-slicing.md](core/02-kv-cache-and-subagent-slicing.md) |
+| **2. "1M context window — just dump everything in"**<br>Forgets constraints late in chat; coding handoffs still trigger full-file dumps or line-number re-reads | Nominal window ≠ effective multi-turn `Smart Zone` (`Context Rot` + tail latency); per-agent self-output (thinking + edit payloads) takes `~35%–40%` of net growth; flagship models exhibit lazy delegation & **"edit-target illusion"**, and forcing `file:line` on unnumbered read tools triggers multi-round re-read tax or line-number drift | Enforce static `Waterline` & dynamic `Smart Zone`; keep **at most 1 heavy ticket per agent context**; apply the Three-Way Reading Contract (raw direct read for heavy-rewrite core; ranged `rg -n` reads for narrow-edit large files/tests; parallel `Read-Scout`/`Deep-Auditor` defaulting to `path+symbol/section`, reserving single-pass `nl -ba`/`rg -n` strictly for explicit line-numbered audits) | [01-waterline-and-smartzone.md](core/01-waterline-and-smartzone.md) · [02-kv-cache-and-subagent-slicing.md](core/02-kv-cache-and-subagent-slicing.md) |
 | **3. "Enable platform long-term memory so the AI knows me"**<br>Blind code reviews & research just echo your biases | Empirical studies (`PersistBench`) show even short black-box memory drives high cross-domain leakage and near-certain sycophancy | **Disable black-box memory** in blind review, research, and offload surfaces; keep rules in Git `Source of Truth` and inline 10–30 lines per task | [05-memory-and-tool-hygiene.md](core/05-memory-and-tool-hygiene.md) |
 | **4. "Use multi-agent for tiny edits, or resume old chats after long waits"**<br>Small edits slow down; parallel agents collide; resumed chats go slow and off-track | Orchestration overhead outweighs gains on small coupled edits; broadcasting raw code on shared agent boards cross-injects self-output across prefixes; implicit cache `TTL` is probabilistic (`>= 10–15 min` heuristic, not a hard clock wall) | Keep coupled or `< 5`-file edits in **`Orchestration L0`**; require mutually exclusive `Touch Scope`, **1 heavy ticket per worker**, and **Pass-by-Reference** before **`Orchestration L1`**; open a **fresh session** after long waits | [03-orchestration-l0-l1.md](core/03-orchestration-l0-l1.md) |
 | **5. "Installing 3 plugins will blow context — add a compression MCP!"**<br>Extra layers add latency and lossy distortion | Lazy-loaded tools with output spilling carry minimal idle tax; the real budget killer is main-session bulk reads and unbounded eager MCP dumps | Prefer lazy-loaded tools & bounded-field **CLIs**; send spilled outputs to read-only subagents; measure bottlenecks before adding layers | [05-memory-and-tool-hygiene.md](core/05-memory-and-tool-hygiene.md) |
@@ -139,8 +139,8 @@ No need to read the whole repo first — match your symptoms to their counter-in
 
 ## Ongoing Maintenance, Calibration, Upgrades & Uninstall
 
-- **Calibrate for Your Own Client / Model (Optional)**: Point your agent at [four-probes-protocol.md](calibration/four-probes-protocol.md) to run 4 minimal reproducible probes (KV cache prefix mutation & probabilistic TTL, lazy delegation & edit-target illusion, runtime alias verification & Scout/Auditor boundary, true usable window), generate a ~20-line local `calibration-profile.md`, and update `profile=` in your stamp.
-- **Pull-Based Incremental Upgrades (Zero Background Cron)**: Whenever you want to check for updates, ask your agent to compare your single-line `Provenance Stamp` (`ref=v0.1.1`) against [CHANGELOG.md](CHANGELOG.md), generate an exact incremental diff, and remove deprecated clauses — always gated by your approval.
+- **Calibrate for Your Own Client / Model (Optional)**: Point your agent at [four-probes-protocol.md](calibration/four-probes-protocol.md) to check host read/edit `tool_semantics` and run 4 minimal reproducible probes (KV cache prefix mutation & probabilistic TTL, lazy delegation & edit-target illusion, runtime alias verification & Scout/Auditor boundary, true usable window), generate a local `calibration-profile.md`, and update `profile=` in your stamp.
+- **Pull-Based Incremental Upgrades (Zero Background Cron)**: Whenever you want to check for updates, ask your agent to compare your single-line `Provenance Stamp` (`ref=v0.2.0`) against [CHANGELOG.md](CHANGELOG.md), generate an exact incremental diff, and remove deprecated clauses — always gated by your approval.
 - **Feed Back Real-World Lessons**: When real runtime facts contradict a rule or ADR (`Fact-Overrides-ADR`), follow Section 3 of [ADOPT.md](ADOPT.md) to draft both a local minimal fix and an anonymized upstream proposal.
 - **Clean Uninstall / Revert**: Zero plugins and zero scripts mean uninstalling is just `git revert` (or deleting the 8–12 line block and optional local calibration card).
 - **Optional Local Shortcut Convention**: If you like wiring local slash commands or helpers, we suggest the collision-resistant prefix **`sz-*`** (`sz-adopt`, `sz-calibrate`, `sz-audit`, `sz-repomap`) — strictly optional, never created automatically.
@@ -160,7 +160,7 @@ No need to read the whole repo first — match your symptoms to their counter-in
 ### Layer 2: Core Methodology (`core/` — Read When You Want the "Why")
 Every document follows **Counter-Intuitive Root Cause → Hard Invariants → Minimal Example → Revisit Triggers**, with zero hardcoded model names:
 1. [01-waterline-and-smartzone.md](core/01-waterline-and-smartzone.md) — Static `Waterline` (entry `<= 2 KB`, rule `<= 4 KB`), dynamic `Smart Zone`, `~35%–40%` per-agent self-output retention & single-heavy-ticket-per-context rule.
-2. [02-kv-cache-and-subagent-slicing.md](core/02-kv-cache-and-subagent-slicing.md) — KV cache prefix topology, fixed session tier, immediate `0%` prefix-mutation triggers, probabilistic TTL & 3-way `Read-Scout` / `Deep-Auditor` read boundary.
+2. [02-kv-cache-and-subagent-slicing.md](core/02-kv-cache-and-subagent-slicing.md) — KV cache prefix topology, fixed session tier, immediate `0%` prefix-mutation triggers, probabilistic TTL & Three-Way Reading Contract (`rg -n`, `path+symbol/section` default, single-pass line-audit exception).
 3. [03-orchestration-l0-l1.md](core/03-orchestration-l0-l1.md) — `Orchestration L0` / `Orchestration L1` boundary, mutually exclusive `Touch Scope`, per-worker isolation, shared-board Pass-by-Reference & clean-context dual-axis review.
 4. [04-anti-rot-knowledge.md](core/04-anti-rot-knowledge.md) — `Source of Truth` separation, hot-flushing decisions, and `Fact-Overrides-ADR`.
 5. [05-memory-and-tool-hygiene.md](core/05-memory-and-tool-hygiene.md) — Anti-black-box memory contamination, tool hygiene, and read-only guardrails for untrusted outputs.

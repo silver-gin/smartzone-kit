@@ -34,7 +34,7 @@
 <!-- smartzone-kit: repo=<upstream-url-or-name> | ref=<latest-ref-from-CHANGELOG> | profile=<harness-family-YYYY-MM|pending> -->
 ```
 
-- `repo`：上游仓库地址或仓名；`ref`：取自上游 [CHANGELOG.md](CHANGELOG.md) 顶部最新版本（如 `v0.1.0`）；`profile`：生效校准卡 ID（未标定时填 `pending`）。
+- `repo`：上游仓库地址或仓名；`ref`：取自上游 [CHANGELOG.md](CHANGELOG.md) 顶部最新版本（如 `v0.2.0`）；`profile`：生效校准卡 ID（未标定时填 `pending`）。
 - **许可与流转边界（[LICENSE](LICENSE)）**：本仓采用 `MIT + NO CLAUDE License (MITNC-1.0)`（`LicenseRef-MITNC-1.0`，source-available 自定义许可）。凡对外再分发本仓副本或实质性衍生部分须按第 1 条保留版权与第 2 条排除声明；独立第三方开发者为其自身非 Anthropic 目的使用自选工具执行本融合流程不受第 2(c) 条限制，但不得借此向 Anthropic, PBC 或其关联方授予保留、训练、评估或蒸馏本作品的任何权利。
 
 ---
@@ -48,7 +48,7 @@
 | :--- | :--- | :--- | :--- |
 | **已有跳过** | `<文件路径或条目>` | 已有等价约束或纯 Layer 2 业务规则/外部技能 | 保持原样不动（必要时仅引用衔接） |
 | **重叠退让** | `<文件路径或条目>` | 与 Layer 1 同向但较弱或表述偏口语 | 保留用户原措辞，仅补齐缺失边界 |
-| **直接冲突（需裁决）** | `<文件:行号>` | 与 Layer 1 硬不变式正面冲突（如中途高切低、盲审依赖黑盒记忆） | 说明反直觉根因，在 Diff 中标为建议替换/移除并单列审批，**禁与新底线静默并存** |
+| **直接冲突（需裁决）** | `<文件路径与章节/符号>` | 与 Layer 1 硬不变式正面冲突（如中途高切低、盲审依赖黑盒记忆） | 说明反直觉根因，在 Diff 中标为建议替换/移除并单列审批，**禁与新底线静默并存** |
 | **缺失新增** | `<拟落点文件 / MCP 项>` | 缺少防懒委派底线、校准隔离，或检出无界 `/sse` MCP 卫生风险 | P0 最小增量 Diff；MCP 仅提醒不擅改 |
 | **水位线预警** | `<超标或缺头信息文件>` | 实测字节超软线，或缺失按需 Frontmatter | 目标文件纳入 P0 瘦身下沉；非目标存量业务规则归入可选 P1 |
 
@@ -58,13 +58,13 @@
 - **`profile=pending` 态保守兜底**：尚未标定时**不建空校准卡文件**，直接以通用公式与保守参考值生效（等待 `>= 10–15 min` 优先新开洁净会话；大体积/落盘输出交只读子代理），待后续按 [four-probes-protocol.md](calibration/four-probes-protocol.md) 标定后再落盘刷新戳记。
 
 ### Step 3：起草 P0 / P1 分层最小 Diff（含严格 10 行参考行为底线）
-以下为严格 **10 行底线正文样板（含标题与溯源戳，实测 `1022 B` / `< 1 KB`：放 `<= 2 KB` 单入口留 `> 50%` 余量，放 `<= 4 KB` 按需规则占 `25%`）**；落地时按用户语言精炼微调、把 `<subagent>` 与 `<review-skill>` 替换为当前环境实值，总计保持 **8–12 行正文**：
+以下为严格 **10 行底线正文样板（含标题与溯源戳，实测 `1024 B` / `1.0 KB`：放 `<= 2 KB` 单入口留 `50%` 余量，放 `<= 4 KB` 按需规则占 `25%`）**；落地时按用户语言精炼微调、把 `<subagent>` 与 `<review-skill>` 替换为当前环境实值，总计保持 **8–12 行正文**：
 
 ```markdown
 ## Layer 1 Baseline
 - **Budget**: Entry `<= 2 KB`, rule `<= 4 KB`; Smart Zone `<= min(50% usable, compact_line - margin)`; `/clear` per task.
 - **Cache**: Lock `Main-Reasoner` tier/session; new session for small tasks or post-TTL waits (`>= 10-15m`).
-- **Scout**: Offload sizable multi-doc/scans & large/spilled outputs to `Read-Scout` (`<subagent>`, `file:line`).
+- **Scout**: Offload sizable multi-doc/scans & large/spilled outputs to `Read-Scout` (`<subagent>`, `path+symbol`).
 - **Auditor**: Delegate cross-module invariant/lock/state audits to `Deep-Auditor` (`<subagent>`).
 - **Routing**: Coupled or `< 5`-file edits in Orchestration `L0` (prefer lower); mutex `Touch Scope` before Orchestration `L1`.
 - **Review**: Fresh clean-context Standards+Spec review (`<review-skill>`) after key edits; `Fact-Overrides-ADR`.
@@ -88,7 +88,7 @@
 > **首次融合时可跳过本节**；仅在后续切换模型、实战踩坑反哺或显式检查上游更新时按需阅读。所有规则演进均禁止后台定时静默修改，必经 `Waterline` 校验与人类一键确认。
 
 ### 挡位 1 · 失活哨兵（被动事件触发）
-- **触发机制**：依托已落盘底线 `Profile` 行与读取本地校准卡时的被动核对（零后台监控）——当用户切换至 `verified_models` 之外的新模型、当前日期超 `last_verified` 复审周期、或实测出现异常掉缓/别名偏移/漏报突增时，主动提示运行 [four-probes-protocol.md](calibration/four-probes-protocol.md)。
+- **触发机制**：依托已落盘底线 `Profile` 行与读取本地校准卡时的被动核对（零后台监控）——当用户切换至 `verified_models` 之外的新模型、当前日期超 `last_verified` 复审周期、或实测出现异常掉缓/别名偏移/漏报突增/宿主读改工具契约变更时，主动提示运行 [four-probes-protocol.md](calibration/four-probes-protocol.md)。
 - **标准动作**：收集新实测值 → 起草新版 `Calibration Profile` 整卡替换 Diff 并同步更新规则主戳中的 `profile` 字段 → 人类确认落盘。
 
 ### 挡位 2 · 实战摩擦双向反哺
